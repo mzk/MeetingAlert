@@ -73,7 +73,6 @@ public struct Strings {
     public func updateInfo(current: String) -> String { t("You have version \(current). What's new:", "Máš verzi \(current). Co je nového:") }
     public var download: String { t("Download", "Stáhnout") }
     public var releaseNotes: String { t("Release notes", "Podrobnosti") }
-    public var later: String { t("Later", "Později") }
     public var skipVersion: String { t("Skip this version", "Tuto verzi přeskočit") }
     public func upToDate(_ v: String) -> String { t("You're up to date (version \(v)).", "Máš nejnovější verzi (\(v)).") }
     public var updateFailed: String { t("Could not check for updates. Try again later.", "Aktualizace se nepodařilo zkontrolovat. Zkus to později.") }
