@@ -210,6 +210,8 @@ final class AlertController: NSObject {
     private var playedStartSound = false
     private let strings: Strings
 
+    var isShowing: Bool { !windows.isEmpty }
+
     init(strings: Strings) {
         self.strings = strings
         super.init()
@@ -306,6 +308,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var colors: [String: NSColor] = [:]
     var alerted = Set<String>()
     var ticks = 0
+    var availableUpdate: ReleaseInfo?
+
+    static let aboutURL = URL(string: "https://oldasalek.cz/reference.html")!
+
+    var currentVersion: Version {
+        Version(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0") ?? Version("0")!
+    }
+
+    var checkUpdatesDaily: Bool {
+        get { (UserDefaults.standard.object(forKey: "checkUpdatesDaily") as? Bool) ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "checkUpdatesDaily") }
+    }
 
     var leadSeconds: Double {
         get { (UserDefaults.standard.object(forKey: "leadSeconds") as? Double) ?? 60 }
@@ -344,6 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ticks += 1
         if ticks % 12 == 0 { (meetings, colors) = cal.fetch() }       // every minute
         if ticks % 60 == 0 { cal.store.refreshSourcesIfNecessary() }  // every 5 minutes
+        if ticks % 720 == 1 { checkForUpdatesIfDue() }                 // at launch, then hourly (checks once a day)
 
         let due = Schedule.due(meetings, now: Date(), lead: leadSeconds, alreadyAlerted: alerted)
         if let first = due.first {
@@ -371,6 +386,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let u = availableUpdate {
+            add(menu, strings.updateAvailableMenu(u.tag), #selector(showAvailableUpdate))
+            menu.addItem(.separator())
+        }
         (meetings, colors) = cal.fetch()
         let now = Date()
 
@@ -451,6 +470,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
         add(menu, strings.refresh, #selector(refreshNow))
+        menu.addItem(.separator())
+        add(menu, "\(strings.about) (\(strings.version(currentVersion.description)))", #selector(openAbout))
+        add(menu, strings.checkNow, #selector(checkForUpdatesNow))
+        let daily = add(menu, strings.checkDaily, #selector(toggleDailyUpdateCheck))
+        daily.state = checkUpdatesDaily ? .on : .off
         menu.addItem(.separator())
         add(menu, strings.quit, #selector(quit), key: "q")
     }
@@ -550,6 +574,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func quit() { NSApp.terminate(nil) }
+
+    // MARK: About & updates
+
+    @objc func openAbout() { NSWorkspace.shared.open(Self.aboutURL) }
+
+    @objc func toggleDailyUpdateCheck() {
+        checkUpdatesDaily.toggle()
+        if checkUpdatesDaily { checkForUpdatesIfDue() }
+    }
+
+    @objc func checkForUpdatesNow() { checkForUpdates(userInitiated: true) }
+
+    @objc func showAvailableUpdate() {
+        if let u = availableUpdate { showUpdateAlert(u) }
+    }
+
+    func checkForUpdatesIfDue() {
+        let last = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
+        guard checkUpdatesDaily, UpdateCheck.isDue(lastCheck: last, now: Date()) else { return }
+        checkForUpdates(userInitiated: false)
+    }
+
+    /// One anonymous GET to the GitHub API. Nothing about the user or their calendars is sent.
+    func checkForUpdates(userInitiated: Bool) {
+        var req = URLRequest(url: UpdateCheck.latestReleaseAPI, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        req.setValue("MeetingAlert/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: req) { data, response, _ in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let release = status == 200 ? data.flatMap { UpdateCheck.parse($0) } : nil
+            // 404 = no release published yet, which counts as "up to date".
+            let success = status == 200 || status == 404
+            Task { @MainActor [weak self] in
+                self?.handleUpdateResult(release, success: success, userInitiated: userInitiated)
+            }
+        }.resume()
+    }
+
+    func handleUpdateResult(_ release: ReleaseInfo?, success: Bool, userInitiated: Bool) {
+        let defaults = UserDefaults.standard
+        if success { defaults.set(Date(), forKey: "lastUpdateCheck") }
+
+        guard let r = release, let update = UpdateCheck.newer(r, than: currentVersion) else {
+            if success { availableUpdate = nil }
+            if userInitiated { info(success ? strings.upToDate(currentVersion.description) : strings.updateFailed) }
+            return
+        }
+        availableUpdate = update
+        let skipped = defaults.string(forKey: "skippedUpdateVersion") == update.tag
+        let notified = defaults.string(forKey: "notifiedUpdateVersion") == update.tag
+        // Never interrupt a meeting alert; the menu item stays until the user looks at it.
+        if userInitiated || (!skipped && !notified && !alert.isShowing) {
+            defaults.set(update.tag, forKey: "notifiedUpdateVersion")
+            showUpdateAlert(update)
+        }
+    }
+
+    func showUpdateAlert(_ u: ReleaseInfo) {
+        let a = NSAlert()
+        a.messageText = strings.updateTitle(u.tag)
+        a.informativeText = strings.updateInfo(current: currentVersion.description) + "\n\n" + u.whatsNew
+        a.addButton(withTitle: strings.download)
+        a.addButton(withTitle: strings.releaseNotes)
+        a.addButton(withTitle: strings.later)
+        a.addButton(withTitle: strings.skipVersion)
+        NSApp.activate(ignoringOtherApps: true)
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            NSWorkspace.shared.open(u.downloadURL ?? u.pageURL)
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(u.pageURL)
+        case NSApplication.ModalResponse(rawValue: NSApplication.ModalResponse.alertThirdButtonReturn.rawValue + 1):
+            UserDefaults.standard.set(u.tag, forKey: "skippedUpdateVersion")
+            availableUpdate = nil
+        default:
+            break
+        }
+    }
+
+    private func info(_ text: String) {
+        let a = NSAlert()
+        a.messageText = "MeetingAlert"
+        a.informativeText = text
+        NSApp.activate(ignoringOtherApps: true)
+        a.runModal()
+    }
 }
 
 #else

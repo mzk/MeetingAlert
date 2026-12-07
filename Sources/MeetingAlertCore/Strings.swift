@@ -63,6 +63,21 @@ public struct Strings {
     public var demoTitle: String { t("Sprint planning", "Plánování sprintu") }
     public var demoRoom: String { t("Meeting room 3rd floor", "Zasedačka 3. patro") }
 
+    // About & updates
+    public var about: String { t("About MeetingAlert", "O aplikaci MeetingAlert") }
+    public func version(_ v: String) -> String { t("Version \(v)", "Verze \(v)") }
+    public var checkNow: String { t("Check for updates…", "Zkontrolovat aktualizace…") }
+    public var checkDaily: String { t("Check for updates daily", "Kontrolovat aktualizace denně") }
+    public func updateAvailableMenu(_ v: String) -> String { t("⬆︎ New version \(v) available…", "⬆︎ Je k dispozici nová verze \(v)…") }
+    public func updateTitle(_ v: String) -> String { t("MeetingAlert \(v) is available", "Je k dispozici MeetingAlert \(v)") }
+    public func updateInfo(current: String) -> String { t("You have version \(current). What's new:", "Máš verzi \(current). Co je nového:") }
+    public var download: String { t("Download", "Stáhnout") }
+    public var releaseNotes: String { t("Release notes", "Podrobnosti") }
+    public var later: String { t("Later", "Později") }
+    public var skipVersion: String { t("Skip this version", "Tuto verzi přeskočit") }
+    public func upToDate(_ v: String) -> String { t("You're up to date (version \(v)).", "Máš nejnovější verzi (\(v)).") }
+    public var updateFailed: String { t("Could not check for updates. Try again later.", "Aktualizace se nepodařilo zkontrolovat. Zkus to později.") }
+
     public func inMinutes(_ m: Int) -> String { t("in \(m) min", "za \(m) min") }
     public func at(_ time: String) -> String { t("at \(time)", "v \(time)") }
 }

@@ -39,6 +39,10 @@ cp "$BIN" "$OUT/Contents/MacOS/MeetingAlert"
 cp App/Info.plist "$OUT/Contents/Info.plist"
 cp -R App/*.lproj "$OUT/Contents/Resources/"
 
+# Without VERSION, use the latest git tag, so local builds compare correctly with releases.
+if [[ -z "${VERSION:-}" ]]; then
+  VERSION="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+fi
 if [[ -n "${VERSION:-}" ]]; then
   plutil -replace CFBundleShortVersionString -string "${VERSION#v}" "$OUT/Contents/Info.plist"
   plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER:-1}" "$OUT/Contents/Info.plist"

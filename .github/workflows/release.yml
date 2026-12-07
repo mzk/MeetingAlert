@@ -33,6 +33,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: What's new (from CHANGELOG.md)
+        run: |
+          mkdir -p build-notes
+          awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 {f=1; next} f && /^## / {exit} f {print}' CHANGELOG.md > build-notes/WHATS_NEW.md
+          if ! grep -q '[^[:space:]]' build-notes/WHATS_NEW.md; then
+            echo "CHANGELOG.md has no section '## [$VERSION]'. Add one before releasing."
+            exit 1
+          fi
+          cat build-notes/WHATS_NEW.md
+
       - name: Toolchain
         run: swift --version && xcodebuild -version
 
@@ -47,6 +57,7 @@ jobs:
         run: |
           shasum -a 256 MeetingAlert.dmg MeetingAlert.zip | tee SHA256SUMS.txt
           cp ../docs/release-notes.md RELEASE_NOTES.md
+          cp ../build-notes/WHATS_NEW.md WHATS_NEW.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -56,6 +67,7 @@ jobs:
             build/MeetingAlert.zip
             build/SHA256SUMS.txt
             build/RELEASE_NOTES.md
+            build/WHATS_NEW.md
 
   # Signs build provenance and publishes. Runs no code from the repository.
   publish:
@@ -89,6 +101,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
+            echo "## What's new / Co je nového"
+            echo
+            cat dist/WHATS_NEW.md
+            echo
+            echo "---"
+            echo
             echo "**SHA-256**"
             echo '```'
             cat dist/SHA256SUMS.txt

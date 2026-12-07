@@ -101,6 +101,9 @@ Without any action, the alert closes by itself 15 minutes after the start.
 | **Launch at login** | Starts MeetingAlert automatically when you log in. |
 | **Refresh calendars** | Forces a sync. Normally changes show up on their own within a minute. |
 | **Test the alert** | Shows a sample alert. |
+| **About MeetingAlert** | Shows the version and opens the author's page. |
+| **Check for updates…** | Checks right away whether a newer version exists. |
+| **Check for updates daily** | On by default. Once a day the app asks GitHub for the latest release; when one is newer, it shows what's new with **Download**, **Release notes**, **Later** and **Skip this version**. Updates are not installed automatically: download the new DMG and replace the app. |
 
 ## 8. What does *not* trigger an alert
 
@@ -134,9 +137,10 @@ After every rebuild the ad-hoc signature changes, so macOS may ask for calendar 
 
 ## 10. Under the hood
 
-- **Sandbox**: the app runs in the macOS App Sandbox with hardened runtime and a single entitlement, calendar access. It cannot reach the network or your files.
+- **Sandbox**: the app runs in the macOS App Sandbox with hardened runtime and two entitlements: calendar access and outgoing network connections. It cannot reach your files.
+- **Update check**: the only network request. Once a day, if enabled, the app sends an anonymous GET to `https://api.github.com/repos/mzk/MeetingAlert/releases/latest`; GitHub sees your IP address and the app version. Links in the response are accepted only if they point into this repository on github.com.
 - **Calendar access** is read-only in practice: the app never creates, edits or deletes events. It reads titles, times, location, notes (only to find a meeting link), the event URL, and your own attendance status (to skip declined events).
-- **Stored data**: two preferences, `disabledCalendars` and `leadSeconds`, in the app's sandbox container. Nothing else is written, logged or sent.
+- **Stored data**: two preferences, `disabledCalendars` and `leadSeconds`, in the app's sandbox container. Plus the time of the last update check and any version you skipped. Nothing else is written, logged or sent.
 - **Links**: a link counts as a meeting only if it is https and its host is exactly one of the known services (for example `meet.google.com` or `*.zoom.us`). Links are opened only when you press Enter or click.
 - **Calendar sync**: every 5 minutes, and when you choose *Refresh calendars*, the app asks macOS to sync your calendar accounts. That traffic comes from macOS, the same as with the Calendar app.
 - **Timing**: an alert still fires up to 3 minutes after the start, for example right after the Mac wakes, and closes itself 15 minutes after the start.

@@ -22,8 +22,12 @@ swift test --filter ScheduleTests/dueWithinLead   # one test
 ```
 
 `VERSION=v1.2.0 ./scripts/build-app.sh` stamps the bundle version. `build-app.sh` does `rm -rf build`
-before bundling, ad-hoc codesigns, and is the only thing that produces an `.app` — `swift build`
-alone yields a bare executable that cannot ask for calendar permission.
+before bundling, ad-hoc codesigns with the hardened runtime and `App/MeetingAlert.entitlements`
+(App Sandbox, calendars, and outgoing network for the update check — nothing else), and is the only thing that produces an
+`.app` — `swift build` alone yields a bare executable that cannot ask for calendar permission.
+`NO_SANDBOX=1 ./scripts/build-app.sh` signs without the sandbox and hardened runtime, for debugging
+only. Because the app is sandboxed, its `UserDefaults` live in
+`~/Library/Containers/cz.salek.MeetingAlert/`, not `~/Library/Preferences/`.
 
 CI (`.github/workflows/ci.yml`) runs `swift build`, `swift test`, the bundle script and the
 screenshot script on macOS, plus `swift test` in a `swift:6.0` Linux container. If a change alters
@@ -36,7 +40,9 @@ SHA with the tag in a comment; `persist-credentials: false` on read-only checkou
 creates a build-provenance attestation and runs `gh release create`.
 
 The bundle is ad-hoc signed with hardened runtime and App Sandbox
-(`App/MeetingAlert.entitlements`: sandbox + calendars only). `NO_SANDBOX=1 ./scripts/build-app.sh`
+(`App/MeetingAlert.entitlements`: sandbox, calendars, network client). The daily update check
+(`AppDelegate.checkForUpdates`) is the app's only network request — keep it that way and document
+any new one in README/GUIDE "Under the hood". Updates are notify-and-download, not self-installing. `NO_SANDBOX=1 ./scripts/build-app.sh`
 signs without both, for debugging only. A new capability that needs another entitlement must be
 added there deliberately.
 
@@ -56,6 +62,9 @@ Two targets, split by testability — this split is the main design constraint:
     event's own https URL is the only fallback and is returned as an unknown service. Invites
     come from strangers, so keep matching strict and add a spoofing test for every new service.
     `placeText` returns nil when the location is only a link.
+  - `Update` — `Version` (semver compare), `UpdateCheck` (GitHub latest-release URL, daily
+    `isDue`, `parse` that rejects drafts/pre-releases and any link outside
+    `github.com/mzk/MeetingAlert/`, `whatsNew` text for the dialog), `ReleaseInfo`.
   - `Format` — every user-visible string shape (menu bar title, menu line, countdown, day header).
   - `Strings` / `Language` — all copy, as `t(en, cs)` pairs. Language comes from
     `Locale.preferredLanguages`, overridable with the `MEETINGALERT_LANG` env var (`en`/`cs`),
@@ -86,3 +95,9 @@ calendar-permission prompt; they are copied into the bundle by `build-app.sh`.
 
 `README.md` / `README.cs.md` and `docs/GUIDE.md` / `docs/NAVOD.md` are kept in parallel English and
 Czech versions — update both. Screenshots in `docs/` are generated, never hand-edited.
+
+## Releases
+
+`CHANGELOG.md` must have a `## [vX.Y.Z]` section (English and Czech) before tagging; the release
+workflow copies it into the release notes and fails without it. The app's update dialog shows the
+text before the first `---` of the release notes.

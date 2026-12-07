@@ -22,9 +22,10 @@ V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalov
 - **Výběr kalendářů**: vybereš, které kalendáře se mají hlídat. Jsou seskupené podle účtů.
 - **Nastavitelný předstih**: 30 s, 1 min, 2 min nebo 5 min.
 - **Spouštění po přihlášení.**
+- **Kontrola aktualizací**: jednou denně se zeptá GitHubu, jestli je nová verze, a ukáže, co je nového, s odkazem ke stažení. Dá se vypnout. **O aplikaci** vede na stránku autora.
 - **Přeskakuje** celodenní, zrušené a odmítnuté události.
 - **Čeština a angličtina** podle jazyka systému.
-- **Soukromí**: kalendáře čte jen lokálně přes macOS EventKit, bez účtů, serverů a sledování. Appka běží v **App Sandboxu** jen s přístupem ke kalendářům.
+- **Soukromí**: kalendáře čte jen lokálně přes macOS EventKit, bez účtů a sledování. Jediný síťový požadavek je denní kontrola aktualizací: jeden anonymní GET na `api.github.com`, který o tobě ani tvých kalendářích nic neposílá. Appka běží v **App Sandboxu** jen s přístupem ke kalendářům a odchozí síti.
 
 ## Požadavky
 
@@ -334,7 +335,7 @@ xattr -l /Applications/MeetingAlert.app; spctl -a -vv /Applications/MeetingAlert
 - **Odkazy na schůzky:** domény se porovnávají přesně, jen přes https, a podvržené domény appka odmítne. Enter připojí jen ke známým službám; jiný odkaz ukáže svou doménu a je potřeba na něj kliknout. Případy podvržení pokrývají testy.
 - **CI:** ve výchozím stavu jen pro čtení. Jediný job s právem zápisu nespouští kód z repozitáře. Akce jsou připnuté na SHA commitu.
 - **Releasy:** každý obsahuje `SHA256SUMS.txt` a podepsanou atestaci původu buildu (`gh attestation verify`). Vydávají se jen z `main` nebo z tagů `v*` a verze se validuje.
-- **Appka:** App Sandbox a hardened runtime, jen s oprávněním ke kalendářům.
+- **Appka:** App Sandbox a hardened runtime. Od té doby má appka navíc přístup k odchozí síti kvůli denní kontrole aktualizací, což je jediný síťový požadavek, který dělá; dá se vypnout.
 - **Dokumentace:** nejdřív ověřit stažený soubor, až pak obcházet Gatekeeper. Nezdokumentované chování teď popisuje [návod](docs/NAVOD.md#10-pod-kapotou).
 
 Pořád otevřené: chybí podpis Apple Developer ID a notarizace, obraz kontejneru není připnutý na digest a obsah upozornění je vidět při sdílení obrazovky.
@@ -353,7 +354,7 @@ CI při každém pushi sestaví a otestuje projekt na macOS i Linuxu, vyrobí `.
 
 ### Vydání verze
 
-Pushni tag (`git tag v1.0.0 && git push origin v1.0.0`), nebo na GitHubu otevři **Actions → Release → Run workflow** a zadej verzi. Workflow spustí testy, sestaví univerzální `.app` a vydá GitHub release s `MeetingAlert.dmg` a `MeetingAlert.zip`.
+Nejdřív přidej do [`CHANGELOG.md`](CHANGELOG.md) sekci pro danou verzi, anglicky i česky; bez ní release spadne. Pak pushni tag (`git tag v1.0.0 && git push origin v1.0.0`), nebo na GitHubu otevři **Actions → Release → Run workflow** a zadej verzi. Sekce z changelogu se stane částí „Co je nového“ v releasu a appka ji ukáže v dialogu s aktualizací. Workflow spustí testy, sestaví univerzální `.app` a vydá GitHub release s `MeetingAlert.dmg` a `MeetingAlert.zip`.
 
 Release se sestavuje s tokenem jen pro čtení. Kontrolní součty ověří, atestaci původu podepíše a release vydá samostatný job, který nespouští žádný kód z repozitáře. Všechny akce jsou připnuté na SHA commitu.
 

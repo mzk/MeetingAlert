@@ -101,6 +101,9 @@ Když nic neuděláš, upozornění se samo zavře 15 minut po začátku.
 | **Spouštět po přihlášení** | MeetingAlert se spustí sám po přihlášení. |
 | **Obnovit kalendáře** | Vynutí synchronizaci. Běžně se změny projeví samy do minuty. |
 | **Vyzkoušet upozornění** | Zobrazí ukázkové upozornění. |
+| **O aplikaci MeetingAlert** | Ukáže verzi a otevře stránku autora. |
+| **Zkontrolovat aktualizace…** | Hned zkontroluje, jestli je k dispozici nová verze. |
+| **Kontrolovat aktualizace denně** | Ve výchozím stavu zapnuté. Appka se jednou denně zeptá GitHubu na nejnovější release. Když je novější, ukáže co je nového a tlačítka **Stáhnout**, **Podrobnosti**, **Později** a **Tuto verzi přeskočit**. Aktualizace se neinstalují samy: stáhni nový DMG a appku nahraď. |
 
 ## 8. Kdy upozornění *nepřijde*
 
@@ -134,9 +137,10 @@ Po každém přebuildění se změní ad-hoc podpis, takže se macOS může na p
 
 ## 10. Pod kapotou
 
-- **Sandbox**: appka běží v App Sandboxu macOS s hardened runtime a jediným oprávněním, přístupem ke kalendářům. Na síť ani k tvým souborům se nedostane.
+- **Sandbox**: appka běží v App Sandboxu macOS s hardened runtime a dvěma oprávněními: přístupem ke kalendářům a odchozím síťovým spojením. K tvým souborům se nedostane.
+- **Kontrola aktualizací**: jediný síťový požadavek. Jednou denně, pokud je zapnutá, pošle appka anonymní GET na `https://api.github.com/repos/mzk/MeetingAlert/releases/latest`; GitHub uvidí tvou IP adresu a verzi appky. Odkazy z odpovědi appka přijme, jen když míří do tohohle repozitáře na github.com.
 - **Přístup ke kalendářům** je v praxi jen pro čtení: appka nikdy nevytváří, neupravuje ani nemaže události. Čte názvy, časy, místo, poznámky (jen kvůli hledání odkazu na schůzku), URL události a tvou odpověď na pozvánku (kvůli přeskakování odmítnutých).
-- **Uložená data**: dvě nastavení, `disabledCalendars` a `leadSeconds`, v kontejneru sandboxu. Nic jiného se nezapisuje, neloguje ani neodesílá.
+- **Uložená data**: dvě nastavení, `disabledCalendars` a `leadSeconds`, v kontejneru sandboxu. Dále čas poslední kontroly aktualizací a případně přeskočená verze. Nic jiného se nezapisuje, neloguje ani neodesílá.
 - **Odkazy**: za odkaz na schůzku se považuje jen https odkaz, jehož doména přesně odpovídá některé ze známých služeb (třeba `meet.google.com` nebo `*.zoom.us`). Otevře se jen po stisku Enter nebo kliknutí.
 - **Synchronizace kalendářů**: každých 5 minut a při *Obnovit kalendáře* appka požádá macOS o synchronizaci kalendářových účtů. Ten provoz posílá macOS, stejně jako u aplikace Kalendář.
 - **Načasování**: upozornění se zobrazí ještě až 3 minuty po začátku, třeba hned po probuzení Macu, a samo se zavře 15 minut po začátku.

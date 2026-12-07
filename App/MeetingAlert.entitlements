@@ -2,11 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- App Sandbox: the app can only touch its own container. No network, no files. -->
+    <!-- App Sandbox: the app can only touch its own container. No access to your files. -->
     <key>com.apple.security.app-sandbox</key>
     <true/>
-    <!-- The only resource it needs: reading calendars. -->
+    <!-- Reading calendars. -->
     <key>com.apple.security.personal-information.calendars</key>
+    <true/>
+    <!-- Outgoing connections, used only for the daily update check (api.github.com). -->
+    <key>com.apple.security.network.client</key>
     <true/>
 </dict>
 </plist>
