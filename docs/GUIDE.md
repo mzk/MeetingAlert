@@ -4,6 +4,18 @@
 
 ## 1. Install
 
+### Option A: download (no developer tools needed)
+
+1. Download **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**, open it and drag **MeetingAlert** to **Applications**.
+2. Start it. macOS will say it could not verify the app, because the app is not notarized by Apple. Click **Done**.
+3. Open **System Settings → Privacy & Security** and click **Open Anyway** next to MeetingAlert.
+4. If macOS says the app **is damaged**, run `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` in Terminal.
+5. Allow calendar access when asked and choose **📅 → Test the alert**.
+
+To update, download the new `.dmg` and replace the app in Applications.
+
+### Option B: build from source
+
 1. Install the developer tools, once only:
    ```bash
    xcode-select --install

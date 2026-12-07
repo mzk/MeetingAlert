@@ -1,16 +1,17 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MeetingAlertCore
 
-final class StringsTests: XCTestCase {
-    func testLanguageDetection() {
-        XCTAssertEqual(Language.from(preferredLanguages: ["cs-CZ", "en-US"]), .cs)
-        XCTAssertEqual(Language.from(preferredLanguages: ["cs"]), .cs)
-        XCTAssertEqual(Language.from(preferredLanguages: ["en-GB", "cs-CZ"]), .en)
-        XCTAssertEqual(Language.from(preferredLanguages: ["de-DE"]), .en)
-        XCTAssertEqual(Language.from(preferredLanguages: []), .en)
+@Suite struct StringsTests {
+    @Test func languageDetection() {
+        #expect(Language.from(preferredLanguages: ["cs-CZ", "en-US"]) == .cs)
+        #expect(Language.from(preferredLanguages: ["cs"]) == .cs)
+        #expect(Language.from(preferredLanguages: ["en-GB", "cs-CZ"]) == .en)
+        #expect(Language.from(preferredLanguages: ["de-DE"]) == .en)
+        #expect(Language.from(preferredLanguages: []) == .en)
     }
 
-    func testTranslationsDifferAndAreNotEmpty() {
+    @Test func translationsDifferAndAreNotEmpty() {
         let en = Strings(.en), cs = Strings(.cs)
         let pairs: [(String, String)] = [
             (en.startsIn, cs.startsIn), (en.startedAgo, cs.startedAgo), (en.join, cs.join), (en.dismiss, cs.dismiss),
@@ -19,16 +20,16 @@ final class StringsTests: XCTestCase {
             (en.launchAtLogin, cs.launchAtLogin), (en.quit, cs.quit), (en.inMinutes(5), cs.inMinutes(5)),
         ]
         for (a, b) in pairs {
-            XCTAssertFalse(a.isEmpty)
-            XCTAssertFalse(b.isEmpty)
-            XCTAssertNotEqual(a, b)
+            #expect(!a.isEmpty)
+            #expect(!b.isEmpty)
+            #expect(a != b)
         }
     }
 
-    func testParameterised() {
-        XCTAssertEqual(Strings(.en).calendars(active: 2, total: 5), "Calendars (2/5)")
-        XCTAssertEqual(Strings(.cs).calendars(active: 2, total: 5), "Kalendáře (2/5)")
-        XCTAssertEqual(Strings(.en).at("9:30"), "at 9:30")
-        XCTAssertEqual(Strings(.cs).inMinutes(3), "za 3 min")
+    @Test func parameterised() {
+        #expect(Strings(.en).calendars(active: 2, total: 5) == "Calendars (2/5)")
+        #expect(Strings(.cs).calendars(active: 2, total: 5) == "Kalendáře (2/5)")
+        #expect(Strings(.en).at("9:30") == "at 9:30")
+        #expect(Strings(.cs).inMinutes(3) == "za 3 min")
     }
 }

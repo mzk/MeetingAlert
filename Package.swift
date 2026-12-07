@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.0
 import PackageDescription
 
 let package = Package(
@@ -21,6 +21,8 @@ let package = Package(
                 .linkedFramework("ServiceManagement", .when(platforms: [.macOS])),
             ]
         ),
+        // Swift Testing (works with Command Line Tools alone, no Xcode needed).
         .testTarget(name: "MeetingAlertCoreTests", dependencies: ["MeetingAlertCore"]),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

@@ -32,7 +32,18 @@ V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalov
 - Xcode nebo Command Line Tools (`xcode-select --install`) pro build.
 - Kalendáře přidané v aplikaci **Kalendář**, například přes **Nastavení → Internetové účty** pro Google nebo Exchange.
 
-## Instalace
+## Stažení
+
+**[⬇︎ Stáhnout MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)** je univerzální build pro Macy s Apple Silicon i Intel a vyžaduje macOS 13 nebo novější. Starší verze najdeš na stránce [Releases](https://github.com/mzk/MeetingAlert/releases).
+
+1. Otevři `.dmg` a přetáhni **MeetingAlert** do **Aplikací**.
+2. Spusť ho. macOS napíše, že appku nemohl ověřit, protože není notarizovaná Applem. Klikni na **Hotovo**.
+3. Otevři **Nastavení systému → Soukromí a zabezpečení** a u MeetingAlertu klikni na **Přesto otevřít**.
+4. Povol přístup ke kalendářům a v menu 📅 zvol **Vyzkoušet upozornění**.
+
+Když macOS napíše, že je appka **poškozená**, spusť `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` a otevři ji znovu.
+
+## Build ze zdrojáků
 
 ```bash
 git clone https://github.com/mzk/MeetingAlert.git
@@ -40,13 +51,7 @@ cd MeetingAlert
 ./scripts/build-app.sh --install
 ```
 
-Skript appku sestaví, nainstaluje do `/Applications` a spustí. Povol přístup ke kalendářům a v menu 📅 zvol **Vyzkoušet upozornění**.
-
-Hotový `MeetingAlert.zip` je také na stránce [Releases](https://github.com/mzk/MeetingAlert/releases). Je podepsaný jen ad-hoc, ne notarizovaný, takže po rozbalení spusť:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/MeetingAlert.app
-```
+Skript appku sestaví, nainstaluje do `/Applications` a spustí. U appky sestavené na vlastním Macu se varování Gatekeeperu neobjeví.
 
 📖 **[Podrobný návod](docs/NAVOD.md)** popisuje nastavení, všechny položky menu a řešení problémů.
 
@@ -60,7 +65,13 @@ swift test                  # unit testy (MeetingAlertCore)
 
 Logika (detekce odkazů, plánování upozornění, formátování textů a překlady) je v `Sources/MeetingAlertCore`. Používá jen Foundation a je pokrytá testy. Appka samotná (AppKit a EventKit) je v `Sources/MeetingAlert`.
 
-CI při každém pushi sestaví a otestuje projekt na macOS i Linuxu, vyrobí `.app` a znovu vyrenderuje screenshoty. Když se screenshoty změní, commitne je. Tag `v*` vydá release se zazipovanou appkou.
+CI při každém pushi sestaví a otestuje projekt na macOS i Linuxu, vyrobí `.app` a znovu vyrenderuje screenshoty. Když se screenshoty změní, commitne je.
+
+### Vydání verze
+
+Pushni tag (`git tag v1.0.0 && git push origin v1.0.0`), nebo na GitHubu otevři **Actions → Release → Run workflow** a zadej verzi. Workflow spustí testy, sestaví univerzální `.app` a vydá GitHub release s `MeetingAlert.dmg` a `MeetingAlert.zip`.
+
+Stejné soubory lokálně vyrobí `./scripts/build-app.sh --universal --dmg`. Univerzální build může vyžadovat plné Xcode.
 
 ## Licence
 

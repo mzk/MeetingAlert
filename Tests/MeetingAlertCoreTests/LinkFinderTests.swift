@@ -1,72 +1,70 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MeetingAlertCore
 
-final class LinkFinderTests: XCTestCase {
-    func testGoogleMeetInLocation() {
-        let u = LinkFinder.find(url: nil, location: "https://meet.google.com/abc-defg-hij", notes: nil)
-        XCTAssertEqual(u?.absoluteString, "https://meet.google.com/abc-defg-hij")
-        XCTAssertEqual(LinkFinder.serviceName(u!), "Google Meet")
+@Suite struct LinkFinderTests {
+    @Test func googleMeetInLocation() throws {
+        let u = try #require(LinkFinder.find(url: nil, location: "https://meet.google.com/abc-defg-hij", notes: nil))
+        #expect(u.absoluteString == "https://meet.google.com/abc-defg-hij")
+        #expect(LinkFinder.serviceName(u) == "Google Meet")
     }
 
-    func testZoomInNotes() {
+    @Test func zoomInNotes() throws {
         let notes = "Join here:\nhttps://acme.zoom.us/j/123456789?pwd=abc123 \nThanks"
-        let u = LinkFinder.find(url: nil, location: "Room 1", notes: notes)
-        XCTAssertEqual(u?.absoluteString, "https://acme.zoom.us/j/123456789?pwd=abc123")
-        XCTAssertEqual(LinkFinder.serviceName(u!), "Zoom")
+        let u = try #require(LinkFinder.find(url: nil, location: "Room 1", notes: notes))
+        #expect(u.absoluteString == "https://acme.zoom.us/j/123456789?pwd=abc123")
+        #expect(LinkFinder.serviceName(u) == "Zoom")
     }
 
-    func testTeamsInHTMLNotesStopsAtAngleBracket() {
+    @Test func teamsInHTMLNotesStopsAtAngleBracket() throws {
         let notes = "<a href=\"x\"><https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%7d></a>"
-        let u = LinkFinder.find(url: nil, location: nil, notes: notes)
-        XCTAssertEqual(u?.absoluteString, "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%7d")
-        XCTAssertEqual(LinkFinder.serviceName(u!), "Microsoft Teams")
+        let u = try #require(LinkFinder.find(url: nil, location: nil, notes: notes))
+        #expect(u.absoluteString == "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%7d")
+        #expect(LinkFinder.serviceName(u) == "Microsoft Teams")
     }
 
-    func testKnownServiceWinsOverPlainEventURL() {
+    @Test func knownServiceWinsOverPlainEventURL() {
         let u = LinkFinder.find(url: URL(string: "https://calendar.google.com/event?eid=1"),
                                 location: nil,
                                 notes: "Meet: https://meet.google.com/xyz-abcd-efg")
-        XCTAssertEqual(u?.host, "meet.google.com")
+        #expect(u?.host == "meet.google.com")
     }
 
-    func testFallsBackToHttpEventURL() {
-        let u = LinkFinder.find(url: URL(string: "https://example.com/call"), location: "Room", notes: nil)
-        XCTAssertEqual(u?.absoluteString, "https://example.com/call")
-        XCTAssertEqual(LinkFinder.serviceName(u!), "example.com")
+    @Test func fallsBackToHttpEventURL() throws {
+        let u = try #require(LinkFinder.find(url: URL(string: "https://example.com/call"), location: "Room", notes: nil))
+        #expect(u.absoluteString == "https://example.com/call")
+        #expect(LinkFinder.serviceName(u) == "example.com")
     }
 
-    func testIgnoresNonHttpEventURL() {
-        XCTAssertNil(LinkFinder.find(url: URL(string: "message://abc"), location: nil, notes: nil))
+    @Test func ignoresNonHttpEventURL() {
+        #expect(LinkFinder.find(url: URL(string: "message://abc"), location: nil, notes: nil) == nil)
     }
 
-    func testNoLink() {
-        XCTAssertNil(LinkFinder.find(url: nil, location: "Zasedačka 3", notes: "Agenda: Q1 plán"))
+    @Test func noLink() {
+        #expect(LinkFinder.find(url: nil, location: "Zasedačka 3", notes: "Agenda: Q1 plán") == nil)
     }
 
-    func testOtherServices() {
-        let cases: [(String, String)] = [
-            ("https://acme.webex.com/meet/jan", "Webex"),
-            ("https://app.slack.com/huddle/T123/C456", "Slack huddle"),
-            ("https://whereby.com/team-room", "Whereby"),
-            ("https://teams.live.com/meet/9876", "Microsoft Teams"),
-        ]
-        for (link, name) in cases {
-            let u = LinkFinder.find(url: nil, location: nil, notes: "x \(link) y")
-            XCTAssertEqual(u?.absoluteString, link)
-            XCTAssertEqual(LinkFinder.serviceName(u!), name)
-        }
+    @Test(arguments: [
+        ("https://acme.webex.com/meet/jan", "Webex"),
+        ("https://app.slack.com/huddle/T123/C456", "Slack huddle"),
+        ("https://whereby.com/team-room", "Whereby"),
+        ("https://teams.live.com/meet/9876", "Microsoft Teams"),
+    ])
+    func otherServices(link: String, name: String) throws {
+        let u = try #require(LinkFinder.find(url: nil, location: nil, notes: "x \(link) y"))
+        #expect(u.absoluteString == link)
+        #expect(LinkFinder.serviceName(u) == name)
     }
 
-    func testCaseInsensitive() {
-        let u = LinkFinder.find(url: nil, location: "HTTPS://MEET.GOOGLE.COM/abc-defg-hij", notes: nil)
-        XCTAssertNotNil(u)
+    @Test func caseInsensitive() {
+        #expect(LinkFinder.find(url: nil, location: "HTTPS://MEET.GOOGLE.COM/abc-defg-hij", notes: nil) != nil)
     }
 
-    func testPlaceText() {
-        XCTAssertEqual(LinkFinder.placeText("  Zasedačka Vltava  "), "Zasedačka Vltava")
-        XCTAssertNil(LinkFinder.placeText("https://meet.google.com/abc-defg-hij"))
-        XCTAssertNil(LinkFinder.placeText("   "))
-        XCTAssertNil(LinkFinder.placeText(nil))
-        XCTAssertEqual(LinkFinder.placeText("Microsoft Teams Meeting"), "Microsoft Teams Meeting")
+    @Test func placeText() {
+        #expect(LinkFinder.placeText("  Zasedačka Vltava  ") == "Zasedačka Vltava")
+        #expect(LinkFinder.placeText("https://meet.google.com/abc-defg-hij") == nil)
+        #expect(LinkFinder.placeText("   ") == nil)
+        #expect(LinkFinder.placeText(nil) == nil)
+        #expect(LinkFinder.placeText("Microsoft Teams Meeting") == "Microsoft Teams Meeting")
     }
 }

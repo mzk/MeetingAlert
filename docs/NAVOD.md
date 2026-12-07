@@ -4,6 +4,18 @@
 
 ## 1. Instalace
 
+### Možnost A: stažení (bez vývojářských nástrojů)
+
+1. Stáhni **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**, otevři ho a přetáhni **MeetingAlert** do **Aplikací**.
+2. Spusť ho. macOS napíše, že appku nemohl ověřit, protože není notarizovaná Applem. Klikni na **Hotovo**.
+3. Otevři **Nastavení systému → Soukromí a zabezpečení** a u MeetingAlertu klikni na **Přesto otevřít**.
+4. Když macOS napíše, že je appka **poškozená**, spusť v Terminálu `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app`.
+5. Povol přístup ke kalendářům a zvol **📅 → Vyzkoušet upozornění**.
+
+Aktualizace: stáhni nový `.dmg` a appku v Aplikacích nahraď.
+
+### Možnost B: build ze zdrojáků
+
 1. Nainstaluj vývojářské nástroje (stačí jednou):
    ```bash
    xcode-select --install
