@@ -6,11 +6,17 @@
 
 ### Option A: download (no developer tools needed)
 
-1. Download **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**, open it and drag **MeetingAlert** to **Applications**.
-2. Start it. macOS will say it could not verify the app, because the app is not notarized by Apple. Click **Done**.
-3. Open **System Settings → Privacy & Security** and click **Open Anyway** next to MeetingAlert.
-4. If macOS says the app **is damaged**, run `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` in Terminal.
-5. Allow calendar access when asked and choose **📅 → Test the alert**.
+1. Download **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**.
+2. **Verify it.** The app has no Apple Developer ID signature, so this check replaces the one macOS cannot do. You need the [GitHub CLI](https://cli.github.com) (`brew install gh`, then `gh auth login`):
+   ```bash
+   gh attestation verify ~/Downloads/MeetingAlert.dmg --repo mzk/MeetingAlert
+   ```
+   It must report a successful verification. It proves the file was built by this repository's release workflow. You can also compare `shasum -a 256 ~/Downloads/MeetingAlert.dmg` with `SHA256SUMS.txt` in the release, but whoever can replace the DMG can replace that file too, so the attestation is the stronger check.
+3. Open the DMG and drag **MeetingAlert** to **Applications**.
+4. Start it. macOS will say it could not verify the app, because the app is not notarized by Apple. Click **Done**.
+5. Open **System Settings → Privacy & Security** and click **Open Anyway** next to MeetingAlert.
+6. If macOS says the app **is damaged**, and only after step 2 passed, run `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` in Terminal.
+7. Allow calendar access when asked and choose **📅 → Test the alert**.
 
 To update, download the new `.dmg` and replace the app in Applications.
 
@@ -82,7 +88,7 @@ The alert appears on **every connected monitor**, over everything else. It shows
 
 | Key | Action |
 | --- | --- |
-| **Enter** | Join the online meeting and close the alert. |
+| **Enter** | Join the online meeting and close the alert. This works only for Google Meet, Zoom, Teams, Webex, Slack and Whereby links. Any other link shows its domain (🔗) and must be clicked. |
 | **Esc** | Close the alert. |
 
 Without any action, the alert closes by itself 15 minutes after the start.
@@ -125,3 +131,14 @@ After every rebuild the ad-hoc signature changes, so macOS may ask for calendar 
 **Menu bar text disappears on a MacBook with a notch**: macOS hides menu bar items that do not fit. Close other menu bar apps or shorten the meeting titles.
 
 **Launch at login fails**: add MeetingAlert manually in **System Settings → General → Login Items**.
+
+## 10. Under the hood
+
+- **Sandbox**: the app runs in the macOS App Sandbox with hardened runtime and a single entitlement, calendar access. It cannot reach the network or your files.
+- **Calendar access** is read-only in practice: the app never creates, edits or deletes events. It reads titles, times, location, notes (only to find a meeting link), the event URL, and your own attendance status (to skip declined events).
+- **Stored data**: two preferences, `disabledCalendars` and `leadSeconds`, in the app's sandbox container. Nothing else is written, logged or sent.
+- **Links**: a link counts as a meeting only if it is https and its host is exactly one of the known services (for example `meet.google.com` or `*.zoom.us`). Links are opened only when you press Enter or click.
+- **Calendar sync**: every 5 minutes, and when you choose *Refresh calendars*, the app asks macOS to sync your calendar accounts. That traffic comes from macOS, the same as with the Calendar app.
+- **Timing**: an alert still fires up to 3 minutes after the start, for example right after the Mac wakes, and closes itself 15 minutes after the start.
+- **Screen sharing**: the alert and the menu bar title show meeting names and rooms on every display, including one you are sharing.
+- **Developer switches**: `MEETINGALERT_LANG=en|cs` forces the UI language, and `MeetingAlert --render-screenshots <dir>` renders the README screenshots from demo data.

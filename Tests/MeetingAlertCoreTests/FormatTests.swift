@@ -42,6 +42,13 @@ import Testing
         #expect(Format.whereText(meeting) == "📍 Zasedačka Vltava")
     }
 
+    @Test func whereTextUnknownLinkShowsDomain() {
+        let meeting = Meeting(id: "x", title: "X", start: now, end: now, url: URL(string: "https://calls.example.com/r/1"))
+        #expect(Format.whereText(meeting) == "🔗 calls.example.com")
+        #expect(Format.menuLine(meeting, now: now.addingTimeInterval(-60), isPast: false, strings: en, timeZone: utc)
+                    .hasSuffix("  🔗"))
+    }
+
     @Test func whereTextOnlineOnly() {
         #expect(Format.whereText(m(startIn: 600, location: "https://meet.google.com/abc-defg-hij")) == "🎥 Google Meet")
         #expect(Format.whereText(m(startIn: 600)) == nil)

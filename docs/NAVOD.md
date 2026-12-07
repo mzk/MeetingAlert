@@ -6,11 +6,17 @@
 
 ### Možnost A: stažení (bez vývojářských nástrojů)
 
-1. Stáhni **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**, otevři ho a přetáhni **MeetingAlert** do **Aplikací**.
-2. Spusť ho. macOS napíše, že appku nemohl ověřit, protože není notarizovaná Applem. Klikni na **Hotovo**.
-3. Otevři **Nastavení systému → Soukromí a zabezpečení** a u MeetingAlertu klikni na **Přesto otevřít**.
-4. Když macOS napíše, že je appka **poškozená**, spusť v Terminálu `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app`.
-5. Povol přístup ke kalendářům a zvol **📅 → Vyzkoušet upozornění**.
+1. Stáhni **[MeetingAlert.dmg](https://github.com/mzk/MeetingAlert/releases/latest/download/MeetingAlert.dmg)**.
+2. **Ověř ho.** Appka nemá podpis Apple Developer ID, takže tohle ověření nahrazuje kontrolu, kterou macOS udělat nemůže. Potřebuješ [GitHub CLI](https://cli.github.com) (`brew install gh` a pak `gh auth login`):
+   ```bash
+   gh attestation verify ~/Downloads/MeetingAlert.dmg --repo mzk/MeetingAlert
+   ```
+   Výsledek musí hlásit úspěšné ověření. Dokazuje, že soubor sestavil release workflow tohohle repozitáře. Můžeš taky porovnat `shasum -a 256 ~/Downloads/MeetingAlert.dmg` se `SHA256SUMS.txt` v releasu. Kdo ale dokáže vyměnit DMG, vymění i tenhle soubor, takže silnější kontrola je atestace.
+3. Otevři DMG a přetáhni **MeetingAlert** do **Aplikací**.
+4. Spusť ho. macOS napíše, že appku nemohl ověřit, protože není notarizovaná Applem. Klikni na **Hotovo**.
+5. Otevři **Nastavení systému → Soukromí a zabezpečení** a u MeetingAlertu klikni na **Přesto otevřít**.
+6. Když macOS napíše, že je appka **poškozená**, a až když krok 2 prošel, spusť v Terminálu `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app`.
+7. Povol přístup ke kalendářům a zvol **📅 → Vyzkoušet upozornění**.
 
 Aktualizace: stáhni nový `.dmg` a appku v Aplikacích nahraď.
 
@@ -82,7 +88,7 @@ Upozornění se zobrazí na **všech připojených monitorech** a překryje vše
 
 | Klávesa | Akce |
 | --- | --- |
-| **Enter** | Připojí tě k online schůzce a zavře upozornění. |
+| **Enter** | Připojí tě k online schůzce a zavře upozornění. Funguje jen pro odkazy na Google Meet, Zoom, Teams, Webex, Slack a Whereby. Jiný odkaz ukáže svou doménu (🔗) a je potřeba na něj kliknout. |
 | **Esc** | Zavře upozornění. |
 
 Když nic neuděláš, upozornění se samo zavře 15 minut po začátku.
@@ -125,3 +131,14 @@ Po každém přebuildění se změní ad-hoc podpis, takže se macOS může na p
 **Na MacBooku s výřezem zmizí text z lišty**: macOS schovává položky, které se do lišty nevejdou. Zavři jiné menubar appky nebo zkrať názvy schůzek.
 
 **Nefunguje spouštění po přihlášení**: přidej MeetingAlert ručně v **Nastavení systému → Obecné → Otevírat při přihlášení**.
+
+## 10. Pod kapotou
+
+- **Sandbox**: appka běží v App Sandboxu macOS s hardened runtime a jediným oprávněním, přístupem ke kalendářům. Na síť ani k tvým souborům se nedostane.
+- **Přístup ke kalendářům** je v praxi jen pro čtení: appka nikdy nevytváří, neupravuje ani nemaže události. Čte názvy, časy, místo, poznámky (jen kvůli hledání odkazu na schůzku), URL události a tvou odpověď na pozvánku (kvůli přeskakování odmítnutých).
+- **Uložená data**: dvě nastavení, `disabledCalendars` a `leadSeconds`, v kontejneru sandboxu. Nic jiného se nezapisuje, neloguje ani neodesílá.
+- **Odkazy**: za odkaz na schůzku se považuje jen https odkaz, jehož doména přesně odpovídá některé ze známých služeb (třeba `meet.google.com` nebo `*.zoom.us`). Otevře se jen po stisku Enter nebo kliknutí.
+- **Synchronizace kalendářů**: každých 5 minut a při *Obnovit kalendáře* appka požádá macOS o synchronizaci kalendářových účtů. Ten provoz posílá macOS, stejně jako u aplikace Kalendář.
+- **Načasování**: upozornění se zobrazí ještě až 3 minuty po začátku, třeba hned po probuzení Macu, a samo se zavře 15 minut po začátku.
+- **Sdílení obrazovky**: upozornění i titulek v liště ukazují názvy schůzek a místnosti na všech monitorech, i na tom, který právě sdílíš.
+- **Vývojářské přepínače**: `MEETINGALERT_LANG=en|cs` vynutí jazyk a `MeetingAlert --render-screenshots <složka>` vyrenderuje screenshoty do README z ukázkových dat.

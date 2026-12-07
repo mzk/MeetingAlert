@@ -27,7 +27,18 @@ alone yields a bare executable that cannot ask for calendar permission.
 
 CI (`.github/workflows/ci.yml`) runs `swift build`, `swift test`, the bundle script and the
 screenshot script on macOS, plus `swift test` in a `swift:6.0` Linux container. If a change alters
-rendered screenshots, CI commits the new PNGs to `main` itself.
+rendered screenshots, a separate `commit-screenshots` job commits the new PNGs to `main`.
+
+Workflow security rules: default `permissions: contents: read`; write access only in jobs that run
+no repository code (`commit-screenshots`, release `publish`); every action pinned to a full commit
+SHA with the tag in a comment; `persist-credentials: false` on read-only checkouts. Releases
+(`release.yml`) build on macOS with a read-only token, then `publish` verifies `SHA256SUMS.txt`,
+creates a build-provenance attestation and runs `gh release create`.
+
+The bundle is ad-hoc signed with hardened runtime and App Sandbox
+(`App/MeetingAlert.entitlements`: sandbox + calendars only). `NO_SANDBOX=1 ./scripts/build-app.sh`
+signs without both, for debugging only. A new capability that needs another entitlement must be
+added there deliberately.
 
 ## Architecture
 
@@ -39,9 +50,12 @@ Two targets, split by testability — this split is the main design constraint:
     `joinURL` / `place`.
   - `Schedule` — `upcoming`/`previous`/`next`/`due`. `due` takes the set of already-alerted
     occurrence keys and a `grace` window so an alert still fires if the Mac woke up late.
-  - `LinkFinder` — regex list for Meet/Zoom/Teams/Webex/Slack/Whereby, searched in event URL,
-    location, then notes; falls back to any http(s) event URL. `placeText` returns nil when the
-    location is only a link.
+  - `LinkFinder` — extracts URLs from event URL, location, then notes and returns a `JoinLink`.
+    A link is a known service only if it is https, has no user info, its host matches the
+    allowlist exactly (`meet.google.com`, `zoom.us` and subdomains, …) and the path fits. The
+    event's own https URL is the only fallback and is returned as an unknown service. Invites
+    come from strangers, so keep matching strict and add a spoofing test for every new service.
+    `placeText` returns nil when the location is only a link.
   - `Format` — every user-visible string shape (menu bar title, menu line, countdown, day header).
   - `Strings` / `Language` — all copy, as `t(en, cs)` pairs. Language comes from
     `Locale.preferredLanguages`, overridable with the `MEETINGALERT_LANG` env var (`en`/`cs`),

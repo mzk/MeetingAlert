@@ -16,7 +16,7 @@ The menu bar shows what is next, when, and **where to go**. The dropdown lists t
 
 - **Full-screen alert on all monitors**, even over full-screen apps and other Spaces, with a sound when it appears and again when the meeting starts.
 - **Live countdown** that turns red once the meeting has started.
-- **Press Enter to join** Google Meet, Zoom, Microsoft Teams, Webex, Slack huddles or Whereby. **Press Esc to close.**
+- **Press Enter to join** Google Meet, Zoom, Microsoft Teams, Webex, Slack huddles or Whereby. **Press Esc to close.** Hosts are matched exactly, so lookalike domains are ignored. Any other link from an invite shows its domain (🔗) and needs a click.
 - **Menu bar title** with the next meeting, when it starts, and the room (📍) or call type (🎥).
 - **Dropdown list** showing the previous meeting in grey, plus today's, tomorrow's and later meetings. Click a meeting to join it.
 - **Calendar picker**: choose which calendars to watch, grouped by account.
@@ -24,7 +24,7 @@ The menu bar shows what is next, when, and **where to go**. The dropdown lists t
 - **Launch at login.**
 - **Skips** all-day, canceled and declined events.
 - **English and Czech** UI, picked from your system language.
-- **Private**: reads calendars locally through macOS EventKit, with no accounts, servers or tracking.
+- **Private**: reads calendars locally through macOS EventKit, with no accounts, servers or tracking. The app runs in the **App Sandbox** with only calendar access.
 
 ## Requirements
 
@@ -41,7 +41,14 @@ The menu bar shows what is next, when, and **where to go**. The dropdown lists t
 3. Open **System Settings → Privacy & Security** and click **Open Anyway** next to MeetingAlert.
 4. Allow calendar access, then choose **Test the alert** in the 📅 menu.
 
-If macOS says the app **is damaged**, run `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` and open it again.
+The app is not signed by an Apple Developer ID, so macOS cannot vouch for it. **Verify the download yourself before step 2.** Each release carries SHA-256 checksums and a signed GitHub build-provenance attestation, which proves the file was built by this repository's release workflow from a specific commit:
+
+```bash
+shasum -a 256 ~/Downloads/MeetingAlert.dmg      # compare with SHA256SUMS.txt in the release
+gh attestation verify ~/Downloads/MeetingAlert.dmg --repo mzk/MeetingAlert
+```
+
+If macOS then says the app **is damaged**, and only after the attestation check passed, run `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app`. Building from source (below) avoids all of this.
 
 ## Build from source
 
@@ -323,6 +330,15 @@ xattr -l /Applications/MeetingAlert.app; spctl -a -vv /Applications/MeetingAlert
 
 </details>
 
+**Fixed after this review:**
+- **Join links:** hosts are matched exactly and https only, and lookalike domains are rejected. Enter joins only known services; any other link shows its domain and needs a click. Tests cover the spoofing cases.
+- **CI:** read-only by default. The only job with write access runs no repository code. Actions are pinned to commit SHAs.
+- **Releases:** each one includes `SHA256SUMS.txt` and a signed build-provenance attestation (`gh attestation verify`). Releases come only from `main` or `v*` tags, and version strings are validated.
+- **App:** App Sandbox plus hardened runtime, with only the calendar entitlement.
+- **Docs:** verify the download before bypassing Gatekeeper; undocumented behaviour is now described in the [guide](docs/GUIDE.md#10-under-the-hood).
+
+Still open: no Apple Developer ID signing or notarization, the container image tag is not pinned by digest, and the alert content is visible during screen sharing.
+
 ## Development
 
 ```bash
@@ -344,6 +360,8 @@ CI runs on every push. It builds and tests on macOS and Linux, builds the `.app`
 ### Releasing
 
 Either push a tag (`git tag v1.0.0 && git push origin v1.0.0`) or go to **Actions → Release → Run workflow** and enter a version. The workflow runs the tests, builds a universal `.app` and publishes a GitHub release with `MeetingAlert.dmg` and `MeetingAlert.zip`.
+
+Releases are built with a read-only token. A separate job, which runs no code from the repository, then verifies the checksums, signs a build-provenance attestation and publishes the release. All actions are pinned to commit SHAs.
 
 To build the same files locally, run `./scripts/build-app.sh --universal --dmg`. The universal build may need full Xcode.
 

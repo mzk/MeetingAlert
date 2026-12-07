@@ -141,9 +141,9 @@ struct AlertView {
         if let place = ev.place {
             views.append(label("📍 " + place, size: 36, weight: .medium, maxWidth: maxW, lines: 2))
         }
-        let link = ev.joinURL
+        let link = ev.joinLink
         if let l = link {
-            views.append(label("🎥 " + LinkFinder.serviceName(l), size: 30, weight: .medium, color: dim, maxWidth: maxW))
+            views.append(label(Format.linkText(l), size: 30, weight: .medium, color: dim, maxWidth: maxW))
         }
         if !others.isEmpty {
             let names = others.map { $0.title.isEmpty ? strings.untitled : $0.title }.joined(separator: ", ")
@@ -153,9 +153,12 @@ struct AlertView {
         let buttons = NSStackView()
         buttons.orientation = .horizontal
         buttons.spacing = 24
-        if link != nil {
-            let b = NSButton(title: "  \(strings.join)  ", target: target, action: join)
-            b.keyEquivalent = "\r"
+        if let l = link {
+            // Enter joins only recognised meeting services. Any other link (it comes from the
+            // invite, which anyone can send) needs a deliberate click and shows its domain.
+            let buttonTitle = l.isKnownService ? strings.join : strings.openLink(l.label)
+            let b = NSButton(title: "  \(buttonTitle)  ", target: target, action: join)
+            if l.isKnownService { b.keyEquivalent = "\r" }
             b.controlSize = .large
             b.font = .systemFont(ofSize: 20, weight: .semibold)
             buttons.addArrangedSubview(b)

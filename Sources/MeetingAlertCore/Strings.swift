@@ -29,6 +29,8 @@ public struct Strings {
     public var startedAgo: String { t("STARTED", "ZAČALO PŘED") }
     public var join: String { t("Join (Enter)", "Připojit se (Enter)") }
     public var dismiss: String { t("Close (Esc)", "Zavřít (Esc)") }
+    /// Button for links that are not a known meeting service (no Enter shortcut).
+    public func openLink(_ host: String) -> String { t("Open link: \(host)", "Otevřít odkaz: \(host)") }
     public var untitled: String { t("(untitled)", "(bez názvu)") }
     public var alsoNow: String { t("Also at this time: ", "Ve stejnou dobu také: ") }
 

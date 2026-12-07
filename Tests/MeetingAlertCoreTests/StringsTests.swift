@@ -31,5 +31,7 @@ import Testing
         #expect(Strings(.cs).calendars(active: 2, total: 5) == "Kalendáře (2/5)")
         #expect(Strings(.en).at("9:30") == "at 9:30")
         #expect(Strings(.cs).inMinutes(3) == "za 3 min")
+        #expect(Strings(.en).openLink("example.com") == "Open link: example.com")
+        #expect(Strings(.cs).openLink("example.com") == "Otevřít odkaz: example.com")
     }
 }

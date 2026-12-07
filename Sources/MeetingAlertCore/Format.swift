@@ -22,10 +22,15 @@ public enum Format {
         return (String(format: "%d:%02d", s / 60, s % 60), started)
     }
 
-    /// Where to go: "📍 room", or "🎥 service" for online-only meetings.
+    /// "🎥 Zoom" for a known meeting service, "🔗 example.com" for any other link.
+    public static func linkText(_ link: JoinLink) -> String {
+        (link.isKnownService ? "🎥 " : "🔗 ") + link.label
+    }
+
+    /// Where to go: "📍 room", or the link for online-only meetings.
     public static func whereText(_ m: Meeting, maxPlace: Int = 30) -> String? {
         if let p = m.place { return "📍 " + truncate(p, max: maxPlace) }
-        if let l = m.joinURL { return "🎥 " + LinkFinder.serviceName(l) }
+        if let l = m.joinLink { return linkText(l) }
         return nil
     }
 
@@ -44,7 +49,7 @@ public enum Format {
     public static func menuLine(_ m: Meeting, now: Date, isPast: Bool, strings: Strings, timeZone: TimeZone = .current) -> String {
         let running = (!isPast && m.start <= now) ? "▶︎ " : ""
         let place = m.place.map { "   📍 " + $0 } ?? ""
-        let video = m.joinURL != nil ? "  🎥" : ""
+        let video = m.joinLink.map { $0.isKnownService ? "  🎥" : "  🔗" } ?? ""
         return "\(running)\(time(m.start, timeZone: timeZone))   \(m.title.isEmpty ? strings.untitled : m.title)\(place)\(video)"
     }
 

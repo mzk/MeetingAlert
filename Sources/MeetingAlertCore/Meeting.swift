@@ -44,8 +44,10 @@ public struct Meeting: Equatable, Hashable {
     /// Whether the meeting should be shown / alerted at all.
     public var isRelevant: Bool { !isAllDay && !isCanceled && !isDeclined }
 
-    /// Online meeting link, if any.
-    public var joinURL: URL? { LinkFinder.find(url: url, location: location, notes: notes) }
+    /// Online meeting link, if any (see `JoinLink.isKnownService`).
+    public var joinLink: JoinLink? { LinkFinder.find(url: url, location: location, notes: notes) }
+
+    public var joinURL: URL? { joinLink?.url }
 
     /// Physical place (meeting room), if the location is not just a link.
     public var place: String? { LinkFinder.placeText(location) }

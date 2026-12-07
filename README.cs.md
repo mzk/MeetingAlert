@@ -16,7 +16,7 @@ V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalov
 
 - **Upozornění přes celou obrazovku na všech monitorech**, i přes aplikace v režimu celé obrazovky a na jiných plochách. Zvuk zazní při zobrazení a znovu při začátku schůzky.
 - **Živý odpočet**, který po začátku schůzky zčervená.
-- **Enter tě připojí** ke Google Meet, Zoomu, Microsoft Teams, Webexu, Slack huddle nebo Whereby. **Esc upozornění zavře.**
+- **Enter tě připojí** ke Google Meet, Zoomu, Microsoft Teams, Webexu, Slack huddle nebo Whereby. **Esc upozornění zavře.** Domény se porovnávají přesně, takže podvržené domény appka ignoruje. Jiný odkaz z pozvánky ukáže svou doménu (🔗) a je potřeba na něj kliknout.
 - **Lišta** ukazuje další schůzku, kdy začíná a místnost (📍) nebo typ hovoru (🎥).
 - **Seznam v menu** ukazuje šedě předchozí schůzku a pak dnešní, zítřejší a pozdější. Kliknutím se ke schůzce připojíš.
 - **Výběr kalendářů**: vybereš, které kalendáře se mají hlídat. Jsou seskupené podle účtů.
@@ -24,7 +24,7 @@ V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalov
 - **Spouštění po přihlášení.**
 - **Přeskakuje** celodenní, zrušené a odmítnuté události.
 - **Čeština a angličtina** podle jazyka systému.
-- **Soukromí**: kalendáře čte jen lokálně přes macOS EventKit, bez účtů, serverů a sledování.
+- **Soukromí**: kalendáře čte jen lokálně přes macOS EventKit, bez účtů, serverů a sledování. Appka běží v **App Sandboxu** jen s přístupem ke kalendářům.
 
 ## Požadavky
 
@@ -41,7 +41,14 @@ V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalov
 3. Otevři **Nastavení systému → Soukromí a zabezpečení** a u MeetingAlertu klikni na **Přesto otevřít**.
 4. Povol přístup ke kalendářům a v menu 📅 zvol **Vyzkoušet upozornění**.
 
-Když macOS napíše, že je appka **poškozená**, spusť `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app` a otevři ji znovu.
+Appka není podepsaná certifikátem Apple Developer ID, takže za ni macOS neručí. **Stažený soubor si proto před krokem 2 ověř sám.** Každý release má kontrolní součty SHA-256 a podepsanou atestaci původu buildu z GitHubu. Atestace dokazuje, že soubor sestavil release workflow tohohle repozitáře z konkrétního commitu:
+
+```bash
+shasum -a 256 ~/Downloads/MeetingAlert.dmg      # porovnej se SHA256SUMS.txt v releasu
+gh attestation verify ~/Downloads/MeetingAlert.dmg --repo mzk/MeetingAlert
+```
+
+Když pak macOS napíše, že je appka **poškozená**, a až když ověření atestace prošlo, spusť `xattr -dr com.apple.quarantine /Applications/MeetingAlert.app`. Build ze zdrojáků (níže) se tomu všemu vyhne.
 
 ## Build ze zdrojáků
 
@@ -323,6 +330,15 @@ xattr -l /Applications/MeetingAlert.app; spctl -a -vv /Applications/MeetingAlert
 
 </details>
 
+**Opraveno po tomhle auditu:**
+- **Odkazy na schůzky:** domény se porovnávají přesně, jen přes https, a podvržené domény appka odmítne. Enter připojí jen ke známým službám; jiný odkaz ukáže svou doménu a je potřeba na něj kliknout. Případy podvržení pokrývají testy.
+- **CI:** ve výchozím stavu jen pro čtení. Jediný job s právem zápisu nespouští kód z repozitáře. Akce jsou připnuté na SHA commitu.
+- **Releasy:** každý obsahuje `SHA256SUMS.txt` a podepsanou atestaci původu buildu (`gh attestation verify`). Vydávají se jen z `main` nebo z tagů `v*` a verze se validuje.
+- **Appka:** App Sandbox a hardened runtime, jen s oprávněním ke kalendářům.
+- **Dokumentace:** nejdřív ověřit stažený soubor, až pak obcházet Gatekeeper. Nezdokumentované chování teď popisuje [návod](docs/NAVOD.md#10-pod-kapotou).
+
+Pořád otevřené: chybí podpis Apple Developer ID a notarizace, obraz kontejneru není připnutý na digest a obsah upozornění je vidět při sdílení obrazovky.
+
 ## Vývoj
 
 ```bash
@@ -338,6 +354,8 @@ CI při každém pushi sestaví a otestuje projekt na macOS i Linuxu, vyrobí `.
 ### Vydání verze
 
 Pushni tag (`git tag v1.0.0 && git push origin v1.0.0`), nebo na GitHubu otevři **Actions → Release → Run workflow** a zadej verzi. Workflow spustí testy, sestaví univerzální `.app` a vydá GitHub release s `MeetingAlert.dmg` a `MeetingAlert.zip`.
+
+Release se sestavuje s tokenem jen pro čtení. Kontrolní součty ověří, atestaci původu podepíše a release vydá samostatný job, který nespouští žádný kód z repozitáře. Všechny akce jsou připnuté na SHA commitu.
 
 Stejné soubory lokálně vyrobí `./scripts/build-app.sh --universal --dmg`. Univerzální build může vyžadovat plné Xcode.
 

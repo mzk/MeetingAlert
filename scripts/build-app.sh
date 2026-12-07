@@ -45,8 +45,15 @@ if [[ -n "${VERSION:-}" ]]; then
 fi
 lipo -info "$OUT/Contents/MacOS/MeetingAlert"
 
-echo "→ Signing (ad-hoc)…"
-codesign --force --deep --sign - "$OUT"
+echo "→ Signing (ad-hoc, hardened runtime, App Sandbox)…"
+# Sandbox + hardened runtime: even a compromised build could not reach the network or your files.
+# NO_SANDBOX=1 skips both (for debugging only).
+if [[ "${NO_SANDBOX:-}" == "1" ]]; then
+  codesign --force --sign - "$OUT"
+else
+  codesign --force --sign - --options runtime --entitlements App/MeetingAlert.entitlements "$OUT"
+fi
+codesign --verify --strict "$OUT"
 
 ditto -c -k --keepParent "$OUT" build/MeetingAlert.zip
 echo "✓ build/MeetingAlert.zip"
