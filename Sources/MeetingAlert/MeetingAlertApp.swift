@@ -207,6 +207,8 @@ final class AlertController: NSObject {
     private var views: [AlertView] = []
     private var timer: Timer?
     private var primary: Meeting?
+    private var shown: [Meeting] = []
+    private var accent: NSColor = AlertView.defaultAccent
     private var playedStartSound = false
     private let strings: Strings
 
@@ -215,14 +217,32 @@ final class AlertController: NSObject {
     init(strings: Strings) {
         self.strings = strings
         super.init()
+        // A monitor unplugged (or plugged in, or its resolution changed) while an alert is up:
+        // macOS would move the orphaned window onto a remaining screen, stacking two alerts there.
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
     func show(meetings: [Meeting], accent: NSColor) {
         close()
         guard let ev = meetings.first else { return }
         primary = ev
+        shown = meetings
+        self.accent = accent
         playedStartSound = false
 
+        buildWindows()
+        NSSound(named: "Glass")?.play()
+
+        update()
+        let t = Timer(timeInterval: 0.5, target: self, selector: #selector(update), userInfo: nil, repeats: true)
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    /// One window per current screen; replaces any windows already shown.
+    private func buildWindows() {
+        removeWindows()
         for screen in NSScreen.screens {
             let w = KeyWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             w.setFrame(screen.frame, display: false)
@@ -232,7 +252,7 @@ final class AlertController: NSObject {
             w.backgroundColor = .clear
             w.hasShadow = false
             w.isReleasedWhenClosed = false
-            let v = AlertView.build(meetings: meetings, accent: accent, size: screen.frame.size, strings: strings,
+            let v = AlertView.build(meetings: shown, accent: accent, size: screen.frame.size, strings: strings,
                                     target: self, join: #selector(joinMeeting), dismiss: #selector(dismissAlert))
             w.contentView = v.root
             w.orderFrontRegardless()
@@ -241,21 +261,26 @@ final class AlertController: NSObject {
         }
         NSApp.activate(ignoringOtherApps: true)
         (windows.first(where: { $0.screen == NSScreen.main }) ?? windows.first)?.makeKeyAndOrderFront(nil)
-        NSSound(named: "Glass")?.play()
+    }
 
+    private func removeWindows() {
+        windows.forEach { $0.orderOut(nil) }
+        windows.removeAll()
+        views.removeAll()
+    }
+
+    @objc private func screensChanged() {
+        guard primary != nil else { return }
+        buildWindows()
         update()
-        let t = Timer(timeInterval: 0.5, target: self, selector: #selector(update), userInfo: nil, repeats: true)
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
     }
 
     func close() {
         timer?.invalidate()
         timer = nil
-        windows.forEach { $0.orderOut(nil) }
-        windows.removeAll()
-        views.removeAll()
+        removeWindows()
         primary = nil
+        shown = []
     }
 
     @objc private func update() {

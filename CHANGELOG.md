@@ -6,6 +6,14 @@ Každý release potřebuje sekci pojmenovanou přesně jako jeho tag, napříkla
 
 ## [Unreleased]
 
+## [v1.1.1] – 2026-12-08
+
+**EN**
+- Connecting or disconnecting a monitor while an alert is up no longer leaves two alerts stacked on one screen: the alert is redrawn for the current monitors.
+
+**CS**
+- Připojení nebo odpojení monitoru během upozornění už nenechá dvě upozornění přes sebe na jedné obrazovce: upozornění se překreslí podle aktuálních monitorů.
+
 ## [v1.1.0] – 2026-12-07
 
 **EN**
