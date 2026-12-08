@@ -601,12 +601,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var req = URLRequest(url: UpdateCheck.latestReleaseAPI, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("MeetingAlert/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: req) { data, response, _ in
+        URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let release = status == 200 ? data.flatMap { UpdateCheck.parse($0) } : nil
             // 404 = no release published yet, which counts as "up to date".
             let success = status == 200 || status == 404
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 self?.handleUpdateResult(release, success: success, userInitiated: userInitiated)
             }
         }.resume()
