@@ -65,14 +65,14 @@ import Testing
 
     @Test func statusTitleSoonWithRoom() {
         let meeting = m(startIn: 11 * 60 + 30, location: "Room 3")
-        #expect(Format.statusTitle(next: meeting, now: now, strings: en, timeZone: utc) == "📅 Standup · in 12 min · 📍 Room 3")
-        #expect(Format.statusTitle(next: meeting, now: now, strings: cs, timeZone: utc) == "📅 Standup · za 12 min · 📍 Room 3")
+        #expect(Format.statusTitle(next: meeting, now: now, strings: en, timeZone: utc) == "📅 Standup · in 12 min · for 30 min · 📍 Room 3")
+        #expect(Format.statusTitle(next: meeting, now: now, strings: cs, timeZone: utc) == "📅 Standup · za 12 min · na 30 min · 📍 Room 3")
     }
 
     @Test func statusTitleLaterShowsClock() {
         let meeting = m(startIn: 2 * 3600)
-        #expect(Format.statusTitle(next: meeting, now: now, strings: en, timeZone: utc) == "📅 Standup · at 10:00")
-        #expect(Format.statusTitle(next: meeting, now: now, strings: cs, timeZone: utc) == "📅 Standup · v 10:00")
+        #expect(Format.statusTitle(next: meeting, now: now, strings: en, timeZone: utc) == "📅 Standup · at 10:00 · for 30 min")
+        #expect(Format.statusTitle(next: meeting, now: now, strings: cs, timeZone: utc) == "📅 Standup · v 10:00 · na 30 min")
     }
 
     @Test func statusTitleTruncatesLongName() {
@@ -82,14 +82,82 @@ import Testing
 
     @Test func menuLine() {
         let meeting = m(startIn: 3600, location: "Room 3", notes: "https://zoom.us/j/1")
-        #expect(Format.menuLine(meeting, now: now, isPast: false, strings: en, timeZone: utc) == "9:00   Standup   📍 Room 3  🎥")
+        #expect(Format.menuLine(meeting, now: now, isPast: false, strings: en, timeZone: utc) == "9:00   Standup · 30 min   📍 Room 3  🎥")
         let running = m(startIn: -60)
         #expect(Format.menuLine(running, now: now, isPast: false, strings: en, timeZone: utc) == "▶︎ 7:59   Standup")
+        #expect(Format.menuDetail(running, now: now, isPast: false, strings: en, timeZone: utc) == "29 min left · ends at 8:29")
+        #expect(Format.menuDetail(running, now: now, isPast: false, strings: cs, timeZone: utc) == "zbývá 29 min · končí v 8:29")
+        #expect(Format.menuDetail(running, now: now, isPast: true, strings: en, timeZone: utc) == nil)
+        #expect(Format.menuDetail(meeting, now: now, isPast: false, strings: en, timeZone: utc) == nil)
         #expect(!Format.menuLine(running, now: now, isPast: true, strings: en, timeZone: utc).hasPrefix("▶︎"))
     }
 
     @Test func menuLineUntitled() {
-        #expect(Format.menuLine(m("", startIn: 3600), now: now, isPast: false, strings: cs, timeZone: utc) == "9:00   (bez názvu)")
+        #expect(Format.menuLine(m("", startIn: 3600), now: now, isPast: false, strings: cs, timeZone: utc) == "9:00   (bez názvu) · 30 min")
+    }
+
+    @Test func duration() {
+        #expect(Format.duration(minutes: 5) == "5 min")
+        #expect(Format.duration(minutes: 59) == "59 min")
+        #expect(Format.duration(minutes: 60) == "1 h")
+        #expect(Format.duration(minutes: 90) == "1 h 30 min")
+        #expect(Format.duration(minutes: 125) == "2 h 5 min")
+        #expect(Format.duration(minutes: -3) == "0 min")
+    }
+
+    @Test func lengthRoundsToMinutes() {
+        let short = Meeting(id: "a", title: "A", start: now, end: now.addingTimeInterval(5 * 60))
+        let long = Meeting(id: "b", title: "B", start: now, end: now.addingTimeInterval(3600 + 29))
+        #expect(Format.length(short) == "5 min")
+        #expect(Format.length(long) == "1 h")
+    }
+
+    @Test func leftRoundsUpToWholeMinutes() {
+        #expect(Format.left(until: now.addingTimeInterval(12 * 60), now: now) == "12 min")
+        #expect(Format.left(until: now.addingTimeInterval(11 * 60 + 1), now: now) == "12 min")
+        #expect(Format.left(until: now.addingTimeInterval(1), now: now) == "1 min")
+        #expect(Format.left(until: now.addingTimeInterval(80 * 60), now: now) == "1 h 20 min")
+    }
+
+    @Test func runningTitle() {
+        let running = m(startIn: -18 * 60, location: "Room 3")
+        #expect(Format.runningTitle(running, now: now, strings: en) == "▶︎ Standup · 12 min left")
+        #expect(Format.runningTitle(running, now: now, strings: cs) == "▶︎ Standup · zbývá 12 min")
+    }
+
+    @Test func runningTitleShowsPlaceOnlyFirstFiveMinutes() {
+        let justStarted = m(startIn: -4 * 60, location: "Room 3")
+        #expect(Format.runningTitle(justStarted, now: now, strings: en) == "▶︎ Standup · 26 min left · 📍 Room 3")
+        let online = m(startIn: -60, location: "https://meet.google.com/abc-defg-hij")
+        #expect(Format.runningTitle(online, now: now, strings: cs) == "▶︎ Standup · zbývá 29 min · 🎥 Google Meet")
+        #expect(Format.runningTitle(m(startIn: -5 * 60, location: "Room 3"), now: now, strings: en)
+                    == "▶︎ Standup · 25 min left")
+    }
+
+    @Test func menuBarTitlePrefersRunningMeeting() {
+        let running = m("Standup", startIn: -18 * 60)
+        let next = m("Retro", startIn: 40 * 60)
+        #expect(Format.menuBarTitle(current: nil, next: nil, now: now, strings: en) == "📅")
+        #expect(Format.menuBarTitle(current: running, next: next, now: now, strings: cs, timeZone: utc)
+                    == "▶︎ Standup · zbývá 12 min")
+        #expect(Format.menuBarTitle(current: nil, next: next, now: now, strings: en, timeZone: utc)
+                    == "📅 Retro · in 40 min · for 30 min")
+    }
+
+    @Test func endReminder() {
+        let running = m("Standup", startIn: -25 * 60)
+        let soon = m("Retro", startIn: 10 * 60, location: "Room 3")
+        let r = Format.endReminder(running, next: soon, now: now, strings: cs, timeZone: utc)
+        #expect(r.headline == "Končí za 5 min")
+        #expect(r.title == "Standup")
+        #expect(r.next == "Další: Retro · za 10 min · 📍 Room 3")
+        // A next meeting more than an hour away is not worth mentioning.
+        let far = m("Retro", startIn: 2 * 3600)
+        #expect(Format.endReminder(running, next: far, now: now, strings: en, timeZone: utc).next == nil)
+        #expect(Format.endReminder(running, next: nil, now: now, strings: en).headline == "Ends in 5 min")
+        let ending = m("Standup", startIn: -30 * 60)
+        #expect(Format.endReminder(ending, next: nil, now: now, strings: cs).headline == "Právě končí")
+        #expect(Format.endReminder(ending, next: nil, now: now.addingTimeInterval(20), strings: en).headline == "Ending now")
     }
 
     @Test func dayHeader() {

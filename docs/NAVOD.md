@@ -61,18 +61,29 @@ Vypnuté kalendáře zmizí z lišty, ze seznamu i z upozornění.
 Titulek ukazuje další schůzku, která ještě nezačala, nejvýš 12 hodin dopředu:
 
 ```
-📅 Plánování sprintu · za 1 min · 📍 Zasedačka 3. patro
+📅 Plánování sprintu · za 1 min · na 30 min · 📍 Zasedačka 3. patro
 ```
 
 - **za X min** se ukazuje, když schůzka začíná do hodiny. Jinak uvidíš čas začátku, například **v 14:00**.
+- **na 30 min** je délka schůzky (u delších třeba **na 1 h 30 min**).
 - **📍** je místnost, bere se z pole *Místo* v události.
 - **🎥** je typ hovoru (Meet, Zoom, Teams…) u čistě online schůzek.
 - **📅⚠️** znamená, že appka nemá přístup ke kalendářům. Viz *Řešení problémů*.
 
+Když schůzka probíhá, titulek ukazuje ji a kolik z ní zbývá. Prvních 5 minut ještě i kde se koná, pak místnost zmizí, aby byl titulek krátký:
+
+```
+▶︎ Plánování sprintu · zbývá 28 min · 📍 Zasedačka 3. patro
+▶︎ Plánování sprintu · zbývá 16 min
+```
+
+Zbývající čas je v celých minutách a titulek se mění jednou za minutu. Když se dvě schůzky překrývají, ukáže se ta, která končí dřív. Další schůzku najdeš v rozbalovacím seznamu.
+
 ## 5. Rozbalovací seznam
 
 - **Předchozí schůzka** je nahoře šedě a nedá se na ni kliknout.
-- **▶︎** označuje schůzku, která právě probíhá.
+- U každé schůzky je její délka, například **· 30 min** nebo **· 1 h**.
+- **▶︎** označuje schůzku, která právě probíhá. Má druhý, menší řádek s tím, kolik zbývá a kdy končí (**zbývá 12 min · končí v 10:30**).
 - **📍** je místnost a **🎥** znamená, že schůzka má online odkaz.
 - Kliknutím na schůzku se připojíš k hovoru. Když schůzka nemá odkaz, otevře se Kalendář.
 - Schůzky jsou rozdělené do skupin **Dnes**, **Zítra** a **Později**.
@@ -93,11 +104,16 @@ Upozornění se zobrazí na **všech připojených monitorech** a překryje vše
 
 Když nic neuděláš, upozornění se samo zavře 15 minut po začátku.
 
+### Připomenutí před koncem
+
+Pár minut před koncem probíhající schůzky (výchozí 5 minut) se v pravém horním rohu objeví malý panel s tichým zvukem. Ukáže **Končí za 5 min**, název schůzky a, pokud další schůzka začíná do hodiny, kam jít dál. Nebere fokus tomu, co právě děláš, a zavře se kliknutím nebo po 12 sekundách. Při volbě **0 min (na konci)** se objeví přesně na konci schůzky a ukáže **Právě končí**. Schůzky kratší než nastavený čas připomenutí přeskakuje. Změníš nebo vypneš ho v **📅 → Připomenout před koncem**.
+
 ## 7. Nastavení (v menu 📅)
 
 | Položka | Co dělá |
 | --- | --- |
 | **Upozornit předem** | Jak dlouho předem se upozornění zobrazí: 30 s, 1 min (výchozí), 2 min nebo 5 min. |
+| **Připomenout před koncem** | Malé připomenutí před koncem probíhající schůzky: Vypnuto, 0 min (na konci), 1, 2, 5 (výchozí) nebo 10 min. **Vyzkoušet** ukáže ukázku. |
 | **Spouštět po přihlášení** | MeetingAlert se spustí sám po přihlášení. |
 | **Obnovit kalendáře** | Vynutí synchronizaci. Běžně se změny projeví samy do minuty. |
 | **Vyzkoušet upozornění** | Zobrazí ukázkové upozornění. |

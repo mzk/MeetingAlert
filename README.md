@@ -8,17 +8,22 @@ A small menu bar app for macOS that makes sure you never miss a meeting. **One m
 
 ![Full-screen alert](docs/screenshots/alert-en.png)
 
-The menu bar shows what is next, when, and **where to go**. The dropdown lists the previous meeting (greyed out) and everything coming up today and tomorrow.
+The menu bar shows what is next, when, how long it lasts, and **where to go**. The dropdown lists the previous meeting (greyed out) and everything coming up today and tomorrow.
 
 ![Menu bar and dropdown](docs/screenshots/menu-en.png)
+
+During a meeting the title shows how much of it is left (and, for the first 5 minutes, where it is). A few minutes before the end, a small reminder appears in the corner.
+
+![Menu bar during a meeting and reminder before the end](docs/screenshots/reminder-en.png)
 
 ## Features
 
 - **Full-screen alert on all monitors**, even over full-screen apps and other Spaces, with a sound when it appears and again when the meeting starts.
 - **Live countdown** that turns red once the meeting has started.
 - **Press Enter to join** Google Meet, Zoom, Microsoft Teams, Webex, Slack huddles or Whereby. **Press Esc to close.** Hosts are matched exactly, so lookalike domains are ignored. Any other link from an invite shows its domain (🔗) and needs a click.
-- **Menu bar title** with the next meeting, when it starts, and the room (📍) or call type (🎥).
-- **Dropdown list** showing the previous meeting in grey, plus today's, tomorrow's and later meetings. Click a meeting to join it.
+- **Menu bar title** with the next meeting, when it starts, how long it lasts, and the room (📍) or call type (🎥). During a meeting it shows the time left instead, and drops the room 5 minutes after the start. The title changes once a minute.
+- **Reminder before the end**: a small panel in the top-right corner, with a soft sound, 0–10 minutes before a meeting ends (5 min by default; 0 = right at the end). It does not take focus, closes on a click or after 12 seconds, and can be turned off.
+- **Dropdown list** with each meeting's length (the running one gets a second line with the time left and end time), showing the previous meeting in grey, plus today's, tomorrow's and later meetings. Click a meeting to join it.
 - **Calendar picker**: choose which calendars to watch, grouped by account.
 - **Adjustable lead time**: 30 s, 1 min, 2 min or 5 min.
 - **Launch at login.**

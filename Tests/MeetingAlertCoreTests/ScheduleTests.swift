@@ -89,4 +89,48 @@ import Testing
     @Test func previousRespectsLookback() {
         #expect(Schedule.previous([meeting("old", startIn: -90000, length: 1800)], now: now) == nil)
     }
+
+    // MARK: current / endingSoon
+
+    @Test func currentPicksRunningMeetingEndingFirst() {
+        let ms = [meeting("block", startIn: -3600, length: 4 * 3600),
+                  meeting("standup", startIn: -300, length: 900),
+                  meeting("later", startIn: 600),
+                  meeting("declined", startIn: -60, length: 120, declined: true)]
+        #expect(Schedule.current(ms, now: now)?.id == "standup")
+        #expect(Schedule.current([meeting("later", startIn: 600)], now: now) == nil)
+        #expect(Schedule.current([meeting("ended", startIn: -1800, length: 1800)], now: now) == nil)
+    }
+
+    @Test func endingSoonWithinLead() {
+        let ms = [meeting("ends4", startIn: -1560), meeting("ends6", startIn: -1440), meeting("notYet", startIn: 60)]
+        #expect(Schedule.endingSoon(ms, now: now, lead: 300, alreadyReminded: []).map(\.id) == ["ends4"])
+    }
+
+    @Test func endingSoonOffWhenLeadIsNegative() {
+        #expect(Schedule.endingSoon([meeting("a", startIn: -1700)], now: now, lead: -1, alreadyReminded: []).isEmpty)
+    }
+
+    @Test func endingSoonAtTheEnd() {
+        let ms = [meeting("running", startIn: -1700), meeting("justEnded", startIn: -1805),
+                  meeting("endedLongAgo", startIn: -1900)]
+        #expect(Schedule.endingSoon(ms, now: now, lead: 0, alreadyReminded: []).map(\.id) == ["justEnded"])
+        #expect(Schedule.endingSoon([meeting("exact", startIn: -1800)], now: now, lead: 0, alreadyReminded: []).count == 1)
+    }
+
+    @Test func endingSoonWithLeadIgnoresEndedMeetings() {
+        #expect(Schedule.endingSoon([meeting("justEnded", startIn: -1805)], now: now, lead: 300,
+                                    alreadyReminded: []).isEmpty)
+    }
+
+    @Test func endingSoonSkipsRemindedEndedAndShort() {
+        let a = meeting("a", startIn: -1700)
+        #expect(Schedule.endingSoon([a], now: now, lead: 300, alreadyReminded: [a.occurrenceKey]).isEmpty)
+        #expect(Schedule.endingSoon([meeting("ended", startIn: -1800)], now: now, lead: 300, alreadyReminded: []).isEmpty)
+        // A 5-minute meeting with a 5-minute reminder would be reminded right at the start.
+        #expect(Schedule.endingSoon([meeting("short", startIn: -60, length: 300)], now: now, lead: 300,
+                                    alreadyReminded: []).isEmpty)
+        #expect(Schedule.endingSoon([meeting("x", startIn: -1700, canceled: true)], now: now, lead: 300,
+                                    alreadyReminded: []).isEmpty)
+    }
 }

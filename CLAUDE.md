@@ -54,8 +54,10 @@ Two targets, split by testability — this split is the main design constraint:
   - `Meeting` — EventKit-free value type; `isRelevant` (skips all-day/canceled/declined),
     `occurrenceKey` (`id|start`, because recurring events share one `id`), and computed
     `joinURL` / `place`.
-  - `Schedule` — `upcoming`/`previous`/`next`/`due`. `due` takes the set of already-alerted
-    occurrence keys and a `grace` window so an alert still fires if the Mac woke up late.
+  - `Schedule` — `upcoming`/`previous`/`next`/`current`/`due`/`endingSoon`. `due` takes the set of
+    already-alerted occurrence keys and a `grace` window so an alert still fires if the Mac woke up
+    late. `current` is the running meeting that ends first; `endingSoon` drives the end reminder
+    and skips meetings no longer than its lead.
   - `LinkFinder` — extracts URLs from event URL, location, then notes and returns a `JoinLink`.
     A link is a known service only if it is https, has no user info, its host matches the
     allowlist exactly (`meet.google.com`, `zoom.us` and subdomains, …) and the path fits. The
@@ -65,7 +67,10 @@ Two targets, split by testability — this split is the main design constraint:
   - `Update` — `Version` (semver compare), `UpdateCheck` (GitHub latest-release URL, daily
     `isDue`, `parse` that rejects drafts/pre-releases and any link outside
     `github.com/mzk/MeetingAlert/`, `whatsNew` text for the dialog), `ReleaseInfo`.
-  - `Format` — every user-visible string shape (menu bar title, menu line, countdown, day header).
+  - `Format` — every user-visible string shape (menu bar title lines, menu line, countdown, day
+    header, durations, end-reminder text). A running meeting's place shows only for
+    `placeVisibleAfterStart` (5 min). Times left are whole minutes rounded up, so the menu bar
+    title changes only once a minute.
   - `Strings` / `Language` — all copy, as `t(en, cs)` pairs. Language comes from
     `Locale.preferredLanguages`, overridable with the `MEETINGALERT_LANG` env var (`en`/`cs`),
     which is how screenshots are rendered in both languages.
@@ -78,6 +83,10 @@ Two targets, split by testability — this split is the main design constraint:
     `collectionBehavior` set so it appears over full-screen apps and all Spaces; a 0.5 s timer
     updates the countdown, auto-closes 15 min after start. Backgrounds are drawn in `draw(_:)`
     (not layer colors) so they also appear in offscreen screenshot renders.
+  - `EndReminderController` — small non-activating `NSPanel` top-right before a meeting ends
+    (`endLeadSeconds`: negative = off, 0 = at the end, default 300), closes on click or after 12 s. The menu bar title is
+    always one line (`Format.menuBarTitle`); the running meeting's dropdown item gets a second,
+    smaller line (`RunningMenuItem`, text from `Format.menuDetail`).
   - `AppDelegate` — `@main`, accessory activation policy, 5 s tick: refetch every 12 ticks,
     `refreshSourcesIfNecessary()` every 60, fire due alerts, rebuild the menu bar title. Also
     reloads on `.EKEventStoreChanged` and on wake from sleep.

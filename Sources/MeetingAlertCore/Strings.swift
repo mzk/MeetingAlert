@@ -52,6 +52,9 @@ public struct Strings {
     public var other: String { t("Other", "Ostatní") }
     public var testAlert: String { t("Test the alert", "Vyzkoušet upozornění") }
     public var alertBefore: String { t("Alert before start", "Upozornit předem") }
+    public var remindBeforeEnd: String { t("Remind before the end", "Připomenout před koncem") }
+    public var off: String { t("Off", "Vypnuto") }
+    public var tryIt: String { t("Try it", "Vyzkoušet") }
     public var launchAtLogin: String { t("Launch at login", "Spouštět po přihlášení") }
     public var refresh: String { t("Refresh calendars", "Obnovit kalendáře") }
     public var quit: String { t("Quit MeetingAlert", "Ukončit MeetingAlert") }
@@ -79,4 +82,14 @@ public struct Strings {
 
     public func inMinutes(_ m: Int) -> String { t("in \(m) min", "za \(m) min") }
     public func at(_ time: String) -> String { t("at \(time)", "v \(time)") }
+    /// How long a meeting lasts, e.g. "for 30 min" / "na 30 min".
+    public func lasting(_ d: String) -> String { t("for \(d)", "na \(d)") }
+    /// Time left in a running meeting, e.g. "12 min left" / "zbývá 12 min".
+    public func left(_ d: String) -> String { t("\(d) left", "zbývá \(d)") }
+    /// Headline of the end reminder, e.g. "Ends in 5 min" / "Končí za 5 min".
+    public func endsIn(_ d: String) -> String { t("Ends in \(d)", "Končí za \(d)") }
+    public func endsAt(_ time: String) -> String { t("ends at \(time)", "končí v \(time)") }
+    public var endsNow: String { t("Ending now", "Právě končí") }
+    public var atTheEnd: String { t("0 min (at the end)", "0 min (na konci)") }
+    public var nextUp: String { t("Next: ", "Další: ") }
 }

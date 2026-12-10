@@ -18,6 +18,9 @@ import Testing
             (en.today, cs.today), (en.tomorrow, cs.tomorrow), (en.yesterday, cs.yesterday),
             (en.noAccess, cs.noAccess), (en.testAlert, cs.testAlert), (en.alertBefore, cs.alertBefore),
             (en.launchAtLogin, cs.launchAtLogin), (en.quit, cs.quit), (en.inMinutes(5), cs.inMinutes(5)),
+            (en.remindBeforeEnd, cs.remindBeforeEnd), (en.off, cs.off), (en.tryIt, cs.tryIt),
+            (en.lasting("5 min"), cs.lasting("5 min")), (en.left("5 min"), cs.left("5 min")),
+            (en.endsIn("5 min"), cs.endsIn("5 min")), (en.endsAt("9:45"), cs.endsAt("9:45")), (en.nextUp, cs.nextUp), (en.endsNow, cs.endsNow), (en.atTheEnd, cs.atTheEnd),
         ]
         for (a, b) in pairs {
             #expect(!a.isEmpty)

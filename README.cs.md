@@ -8,17 +8,22 @@ Malá appka do menu baru na macOS, se kterou nepřehlédneš žádnou schůzku. 
 
 ![Celoobrazovkové upozornění](docs/screenshots/alert-cs.png)
 
-V liště nahoře vidíš, co je další, kdy a hlavně **kam jít**. V rozbalovacím menu je šedě předchozí schůzka a pod ní všechno dnešní a zítřejší.
+V liště nahoře vidíš, co je další, kdy, jak dlouho to potrvá a hlavně **kam jít**. V rozbalovacím menu je šedě předchozí schůzka a pod ní všechno dnešní a zítřejší.
 
 ![Lišta a menu](docs/screenshots/menu-cs.png)
+
+Během schůzky titulek ukazuje, kolik z ní zbývá (a prvních 5 minut i kde se koná). Pár minut před koncem se v rohu objeví malé připomenutí.
+
+![Lišta během schůzky a připomenutí před koncem](docs/screenshots/reminder-cs.png)
 
 ## Co umí
 
 - **Upozornění přes celou obrazovku na všech monitorech**, i přes aplikace v režimu celé obrazovky a na jiných plochách. Zvuk zazní při zobrazení a znovu při začátku schůzky.
 - **Živý odpočet**, který po začátku schůzky zčervená.
 - **Enter tě připojí** ke Google Meet, Zoomu, Microsoft Teams, Webexu, Slack huddle nebo Whereby. **Esc upozornění zavře.** Domény se porovnávají přesně, takže podvržené domény appka ignoruje. Jiný odkaz z pozvánky ukáže svou doménu (🔗) a je potřeba na něj kliknout.
-- **Lišta** ukazuje další schůzku, kdy začíná a místnost (📍) nebo typ hovoru (🎥).
-- **Seznam v menu** ukazuje šedě předchozí schůzku a pak dnešní, zítřejší a pozdější. Kliknutím se ke schůzce připojíš.
+- **Lišta** ukazuje další schůzku, kdy začíná, jak dlouho trvá a místnost (📍) nebo typ hovoru (🎥). Během schůzky místo toho ukazuje, kolik zbývá, a 5 minut po začátku schová místnost. Titulek se mění jednou za minutu.
+- **Připomenutí před koncem**: malý panel v pravém horním rohu s tichým zvukem 0–10 minut před koncem schůzky (výchozí 5 min; 0 = přesně na konci). Nebere fokus, zavře se kliknutím nebo po 12 sekundách a dá se vypnout.
+- **Seznam v menu** s délkou každé schůzky (probíhající má druhý řádek s tím, kolik zbývá a kdy končí) ukazuje šedě předchozí schůzku a pak dnešní, zítřejší a pozdější. Kliknutím se ke schůzce připojíš.
 - **Výběr kalendářů**: vybereš, které kalendáře se mají hlídat. Jsou seskupené podle účtů.
 - **Nastavitelný předstih**: 30 s, 1 min, 2 min nebo 5 min.
 - **Spouštění po přihlášení.**

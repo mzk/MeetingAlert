@@ -61,18 +61,29 @@ Unticked calendars disappear from the menu bar, from the list and from alerts.
 The title shows the next meeting that has not started yet, up to 12 hours ahead:
 
 ```
-📅 Sprint planning · in 1 min · 📍 Meeting room 3rd floor
+📅 Sprint planning · in 1 min · for 30 min · 📍 Meeting room 3rd floor
 ```
 
 - **in X min** appears when the meeting is less than an hour away. Otherwise you see the start time, for example **at 14:00**.
+- **for 30 min** is how long the meeting lasts (**for 1 h 30 min** for longer ones).
 - **📍** shows the room, taken from the event's *Location*.
 - **🎥** shows the call type (Meet, Zoom, Teams…) for online-only meetings.
 - **📅⚠️** means MeetingAlert has no calendar access. See *Troubleshooting* below.
 
+While a meeting is running, the title shows that meeting and how much of it is left. For the first 5 minutes it also shows where it is, then the room is dropped to keep the title short:
+
+```
+▶︎ Sprint planning · 28 min left · 📍 Meeting room 3rd floor
+▶︎ Sprint planning · 16 min left
+```
+
+The time left is in whole minutes and the title changes once a minute. When two meetings overlap, the one that ends first is shown. The next meeting is in the dropdown.
+
 ## 5. The dropdown list
 
 - The **previous meeting** is shown at the top in grey and cannot be clicked.
-- **▶︎** marks a meeting that is running right now.
+- Each meeting shows how long it lasts, for example **· 30 min** or **· 1 h**.
+- **▶︎** marks a meeting that is running right now. It has a second, smaller line with the time left and when it ends (**12 min left · ends at 10:30**).
 - **📍** is the room and **🎥** means the meeting has an online link.
 - Click a meeting to join its call, or to open the Calendar app if it has no link.
 - Meetings are grouped under **Today**, **Tomorrow** and **Later**.
@@ -93,11 +104,16 @@ The alert appears on **every connected monitor**, over everything else. It shows
 
 Without any action, the alert closes by itself 15 minutes after the start.
 
+### Reminder before the end
+
+A few minutes before a running meeting ends (5 minutes by default), a small panel appears in the top-right corner with a soft sound. It shows **Ends in 5 min**, the meeting's title and, if the next meeting starts within an hour, where to go next. It does not take focus from what you are doing and closes on a click or after 12 seconds. Set to **0 min (at the end)**, it appears right when the meeting ends and says **Ending now**. Meetings no longer than the reminder time are skipped. Change or turn it off in **📅 → Remind before the end**.
+
 ## 7. Settings (in the 📅 menu)
 
 | Item | What it does |
 | --- | --- |
 | **Alert before start** | How early the alert appears: 30 s, 1 min (default), 2 min or 5 min. |
+| **Remind before the end** | Small reminder before a running meeting ends: Off, 0 min (at the end), 1, 2, 5 (default) or 10 min. **Try it** shows a sample. |
 | **Launch at login** | Starts MeetingAlert automatically when you log in. |
 | **Refresh calendars** | Forces a sync. Normally changes show up on their own within a minute. |
 | **Test the alert** | Shows a sample alert. |

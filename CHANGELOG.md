@@ -6,6 +6,18 @@ Každý release potřebuje sekci pojmenovanou přesně jako jeho tag, napříkla
 
 ## [Unreleased]
 
+## [v1.2.0] – 2026-12-10
+
+**EN**
+- The menu bar title, the dropdown and the alert show how long a meeting lasts ("for 30 min").
+- During a meeting the menu bar title shows the time left in it, and the room only for the first 5 minutes. It changes once a minute. In the dropdown the running meeting has a second line with the time left and end time.
+- Small reminder in the top-right corner 0–10 minutes before a meeting ends (5 min by default, 0 = at the end). It does not take focus and can be turned off in "Remind before the end".
+
+**CS**
+- Lišta, menu i upozornění ukazují, jak dlouho schůzka trvá („na 30 min“).
+- Během schůzky titulek v liště ukazuje, kolik z ní zbývá, a místnost jen prvních 5 minut. Mění se jednou za minutu. V menu má probíhající schůzka druhý řádek s tím, kolik zbývá a kdy končí.
+- Malé připomenutí v pravém horním rohu 0–10 minut před koncem schůzky (výchozí 5 min, 0 = na konci). Nebere fokus a dá se vypnout v „Připomenout před koncem“.
+
 ## [v1.1.1] – 2026-12-08
 
 **EN**

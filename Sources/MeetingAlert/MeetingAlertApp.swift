@@ -76,7 +76,7 @@ final class CalendarService {
 // MARK: - Full-screen alert view
 
 /// Solid (optionally rounded) fill drawn in draw(_:) so it also appears in rendered screenshots.
-final class FillView: NSView {
+class FillView: NSView {
     let color: NSColor
     let radius: CGFloat
     init(color: NSColor, radius: CGFloat = 0) {
@@ -133,7 +133,7 @@ struct AlertView {
         let countdown = label("", size: 170, weight: .bold, mono: true, maxWidth: maxW)
         let title = label(ev.title.isEmpty ? strings.untitled : ev.title, size: 64, weight: .bold, maxWidth: maxW, lines: 2)
 
-        var meta = "\(Format.time(ev.start, timeZone: timeZone)) – \(Format.time(ev.end, timeZone: timeZone))"
+        var meta = "\(Format.time(ev.start, timeZone: timeZone)) – \(Format.time(ev.end, timeZone: timeZone)) (\(Format.length(ev)))"
         if let c = ev.calendarTitle { meta += "   ·   \(c)" }
         let time = label(meta, size: 26, color: dim, maxWidth: maxW)
 
@@ -302,6 +302,125 @@ final class AlertController: NSObject {
     @objc private func dismissAlert() { close() }
 }
 
+// MARK: - Reminder before a meeting ends (small, top-right, never takes focus)
+
+/// Rounded background that closes the reminder when clicked.
+final class ReminderBackground: FillView {
+    var onClick: (() -> Void)?
+    override func mouseDown(with event: NSEvent) { onClick?() }
+}
+
+@MainActor
+enum EndReminderView {
+    static let width: CGFloat = 340
+
+    static func build(headline: String, title: String, next: String?, accent: NSColor) -> ReminderBackground {
+        let root = ReminderBackground(color: NSColor(calibratedWhite: 0.12, alpha: 0.96), radius: 12)
+        root.appearance = NSAppearance(named: .darkAqua)
+        root.translatesAutoresizingMaskIntoConstraints = false
+
+        let bar = FillView(color: accent, radius: 2)
+        bar.translatesAutoresizingMaskIntoConstraints = false
+
+        func label(_ s: String, size: CGFloat, weight: NSFont.Weight, color: NSColor, lines: Int) -> NSTextField {
+            let l = NSTextField(labelWithString: s)
+            l.font = .systemFont(ofSize: size, weight: weight)
+            l.textColor = color
+            l.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
+            l.maximumNumberOfLines = lines
+            l.preferredMaxLayoutWidth = width - 44
+            l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            return l
+        }
+        var views: [NSView] = [
+            label(headline, size: 13, weight: .semibold, color: .systemOrange, lines: 1),
+            label(title, size: 16, weight: .bold, color: .white, lines: 2),
+        ]
+        if let next { views.append(label(next, size: 12, weight: .regular, color: NSColor(white: 1, alpha: 0.7), lines: 2)) }
+
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(bar)
+        root.addSubview(stack)
+        NSLayoutConstraint.activate([
+            root.widthAnchor.constraint(equalToConstant: width),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 12),
+            bar.topAnchor.constraint(equalTo: stack.topAnchor, constant: 2),
+            bar.bottomAnchor.constraint(equalTo: stack.bottomAnchor, constant: -2),
+            bar.widthAnchor.constraint(equalToConstant: 4),
+            stack.leadingAnchor.constraint(equalTo: bar.trailingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
+            stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -12),
+        ])
+        root.layoutSubtreeIfNeeded()
+        root.frame = NSRect(origin: .zero, size: root.fittingSize)
+        return root
+    }
+}
+
+@MainActor
+final class EndReminderController: NSObject {
+    private var panel: NSPanel?
+    private var timer: Timer?
+
+    func show(_ m: Meeting, next: Meeting?, accent: NSColor, strings: Strings) {
+        close()
+        let text = Format.endReminder(m, next: next, now: Date(), strings: strings)
+        let view = EndReminderView.build(headline: text.headline, title: text.title, next: text.next, accent: accent)
+        view.onClick = { [weak self] in self?.close() }
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let vf = screen.visibleFrame
+        let size = view.frame.size
+        let p = NSPanel(contentRect: NSRect(x: vf.maxX - size.width - 16, y: vf.maxY - size.height - 12,
+                                            width: size.width, height: size.height),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .statusBar
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.hidesOnDeactivate = false
+        p.isReleasedWhenClosed = false
+        p.contentView = view
+        p.orderFrontRegardless()
+        panel = p
+        NSSound(named: "Tink")?.play()
+
+        let t = Timer(timeInterval: 12, target: self, selector: #selector(timeout), userInfo: nil, repeats: false)
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    @objc private func timeout() { close() }
+
+    func close() {
+        timer?.invalidate()
+        timer = nil
+        panel?.orderOut(nil)
+        panel = nil
+    }
+}
+
+// MARK: - Menu item for a running meeting
+
+@MainActor
+enum RunningMenuItem {
+    /// The meeting line, then a smaller grey line with the time left.
+    static func title(_ line: String, detail: String, color: NSColor = .labelColor,
+                      detailColor: NSColor = .secondaryLabelColor) -> NSAttributedString {
+        let font = NSFont.menuFont(ofSize: 0)
+        let s = NSMutableAttributedString(string: line, attributes: [.font: font, .foregroundColor: color])
+        s.append(NSAttributedString(string: "\n" + detail, attributes: [
+            .font: NSFont.menuFont(ofSize: font.pointSize - 2), .foregroundColor: detailColor,
+        ]))
+        return s
+    }
+}
+
 // MARK: - Menu bar app
 
 @main
@@ -328,10 +447,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let strings = Strings()
     let cal = CalendarService()
     lazy var alert = AlertController(strings: strings)
+    let endReminder = EndReminderController()
     var statusItem: NSStatusItem!
     var meetings: [Meeting] = []
     var colors: [String: NSColor] = [:]
     var alerted = Set<String>()
+    var remindedEnd = Set<String>()
+    var lastTitle = ""
     var ticks = 0
     var availableUpdate: ReleaseInfo?
 
@@ -349,6 +471,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var leadSeconds: Double {
         get { (UserDefaults.standard.object(forKey: "leadSeconds") as? Double) ?? 60 }
         set { UserDefaults.standard.set(newValue, forKey: "leadSeconds") }
+    }
+
+    /// How long before a meeting ends to show the small reminder; 0 = at the end, negative = off.
+    var endLeadSeconds: Double {
+        get { (UserDefaults.standard.object(forKey: "endLeadSeconds") as? Double) ?? 300 }
+        set { UserDefaults.standard.set(newValue, forKey: "endLeadSeconds") }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -390,13 +518,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             due.forEach { alerted.insert($0.occurrenceKey) }
             alert.show(meetings: due, accent: colors[first.id] ?? AlertView.defaultAccent)
         }
+        let now = Date()
+        let ending = Schedule.endingSoon(meetings, now: now, lead: endLeadSeconds, alreadyReminded: remindedEnd)
+        if let first = ending.first {
+            ending.forEach { remindedEnd.insert($0.occurrenceKey) }
+            endReminder.show(first, next: Schedule.next(meetings, now: now),
+                             accent: colors[first.id] ?? AlertView.defaultAccent, strings: strings)
+        }
         updateTitle()
     }
 
+    /// The text only changes once a minute; the button is touched only when it does.
     func updateTitle() {
-        guard cal.authorized else { statusItem.button?.title = "📅⚠️"; return }
-        let now = Date()
-        statusItem.button?.title = Format.statusTitle(next: Schedule.next(meetings, now: now), now: now, strings: strings)
+        var title = "📅⚠️"
+        if cal.authorized {
+            let now = Date()
+            title = Format.menuBarTitle(current: Schedule.current(meetings, now: now),
+                                        next: Schedule.next(meetings, now: now), now: now, strings: strings)
+        }
+        guard title != lastTitle else { return }
+        lastTitle = title
+        statusItem.button?.title = title
     }
 
     // MARK: Menu
@@ -450,6 +592,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     ])
                 } else {
                     let item = add(menu, text, #selector(openEvent(_:)))
+                    if let detail = Format.menuDetail(m, now: now, isPast: false, strings: strings) {
+                        item.attributedTitle = RunningMenuItem.title(text, detail: detail)
+                    }
                     item.representedObject = m.joinURL
                     item.toolTip = [m.place, m.calendarTitle].compactMap { $0 }.joined(separator: " · ")
                 }
@@ -490,6 +635,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         leadItem.submenu = leadMenu
         menu.addItem(leadItem)
+
+        let endItem = NSMenuItem(title: strings.remindBeforeEnd, action: nil, keyEquivalent: "")
+        let endMenu = NSMenu()
+        for (title, secs) in [(strings.off, -1.0), (strings.atTheEnd, 0.0), ("1 min", 60.0), ("2 min", 120.0), ("5 min", 300.0), ("10 min", 600.0)] {
+            let i = add(endMenu, title, #selector(setEndLead(_:)))
+            i.tag = Int(secs)
+            i.state = endLeadSeconds == secs ? .on : .off
+        }
+        endMenu.addItem(.separator())
+        add(endMenu, strings.tryIt, #selector(testEndReminder))
+        endItem.submenu = endMenu
+        menu.addItem(endItem)
 
         let login = add(menu, strings.launchAtLogin, #selector(toggleLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -557,6 +714,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func setLead(_ sender: NSMenuItem) { leadSeconds = Double(sender.tag) }
+
+    @objc func setEndLead(_ sender: NSMenuItem) { endLeadSeconds = Double(sender.tag) }
+
+    @objc func testEndReminder() {
+        let left = endLeadSeconds >= 0 ? endLeadSeconds : 300
+        let m = Screenshots.demoMeetings(strings: strings, start: Date().addingTimeInterval(left - 30 * 60))[0]
+        endReminder.show(m, next: nil, accent: AlertView.defaultAccent, strings: strings)
+    }
 
     @objc func toggleLogin() {
         do {
