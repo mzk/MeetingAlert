@@ -6,6 +6,12 @@ Každý release potřebuje sekci pojmenovanou přesně jako jeho tag, napříkla
 
 ## [Unreleased]
 
+**EN**
+- About now opens the app's own page on the author's website.
+
+**CS**
+- O aplikaci teď otevře vlastní stránku appky na webu autora.
+
 ## [v1.2.0] – 2026-12-10
 
 **EN**

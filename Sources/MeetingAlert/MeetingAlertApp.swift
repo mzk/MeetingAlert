@@ -457,7 +457,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var ticks = 0
     var availableUpdate: ReleaseInfo?
 
-    static let aboutURL = URL(string: "https://oldasalek.cz/reference.html")!
+    static let aboutURL = URL(string: "https://oldasalek.cz/reference-meetingalert.html")!
 
     var currentVersion: Version {
         Version(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0") ?? Version("0")!
